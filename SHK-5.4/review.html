@@ -1,0 +1,75 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHK · إدارة الحضور</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="confirm.css"><link rel="stylesheet" href="records.css"><link rel="stylesheet" href="tracking.css"><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="provider.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="batch.css"></head>
+<body dir="rtl"><header><nav><div class="heading"><h1>الحضور والانصراف</h1><p>استورد كشوف الأقسام، ثم راجع السجلات قبل الحفظ.</p></div><div class="bar actions"><button id=export>تصدير المحدد</button><button class=primary id=add>قسم جديد</button></div><button id="keyToggle" type="button">ChatGPT</button><button id=report>تقرير النظام</button></nav></header>
+<div id="providers" popover dir="rtl">
+<strong>مصدر استخراج الحضور</strong>
+<div id="modes"><button id="viaWeb">الدردشة</button><button id="viaApi">واجهة البرمجة (API)</button></div>
+<div id="vendors"></div>
+<div id="credentials" hidden><label>معرّف النموذج<input id="modelName" dir="ltr" autocomplete="off"></label>
+<label>مفتاح الخدمة<input id="secret" type="password" autocomplete="off" dir="ltr" placeholder="أدخل مفتاح الخدمة"></label>
+<small>يبقى المفتاح في ذاكرة هذه الصفحة حتى إغلاقها أو مسحه. قد تُحتسب رسوم.</small><button id="erase">مسح المفتاح</button></div>
+<a id="visit" target="_blank" rel="noopener noreferrer">فتح الدردشة</a>
+<button id="applyMode" class="primary">تم</button></div>
+<main>
+<div class=layout><section>
+<input hidden id=files type=file multiple accept=".csv,.tsv,.pdf,.jpg,.jpeg,.webp,.png"><div id=drop class=box role="group" aria-label="ملفات الحضور"><svg width="45" height="45" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="48" height="48" rx="14" fill="#e1f7f3" stroke="none"/><path d="M24 30V12m-7 7 7-7 7 7M13 28v6h22v-6"/></svg><div id=uploadHint><button id=chooseUpload type=button>اضغط لإضافة ملفات الحضور أو اسحبها وأفلتها هنا</button><small>PDF · JPG · PNG · WEBP · CSV · <a href="template.csv" download>تنزيل القالب</a></small></div><span id=attachments aria-live=polite></span><button id=moreFiles type=button hidden aria-label="إضافة ملفات أخرى" title="إضافة ملفات أخرى"></button></div>
+<div id="batchTools" hidden><b id="queueCount" role="status"></b><button id="sendFiles" class="primary">إرسال إلى الذكاء الاصطناعي</button><button id="purge">حذف كل المرفقات</button></div>
+<div class="scanLine"><p role=status id=scanStatus></p><button hidden disabled id=cancelScan>إيقاف الاستخراج</button></div>
+<div id=recordCard><button id=openAll aria-label="فتح جميع سجلات الأقسام" aria-haspopup="dialog" aria-controls="recordsDialog"></button>
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#def5ef"/><path d="M13 14h22v20H13zm0 6h22m-22 7h22m-8-7v14" stroke="#007565" stroke-width="2" stroke-linejoin="round"/></svg>
+<span><b>سجلات الأقسام</b><small id=recordCount>عرض الجداول وتحريرها</small></span>
+<span id=cards aria-label="ملخص السجلات المحددة"></span></div>
+<small id=previewNote hidden>معاينة محلية · افتح الإضافة من شريط المتصفح لإجراء المقارنة والحفظ.</small>
+</section><aside dir=rtl class="execution">
+<section class="box pad"><h2>إعدادات التنفيذ</h2>
+<div class=dates><label>من تاريخ<input type=date id=from></label><label>إلى تاريخ<input type=date id=to></label></div>
+<label class=bar>حجم الدفعة<select id=capacity><option>50</option><option>100</option><option selected>200</option></select></label>
+<small>يُستخدم يوم كل قسم مرة واحدة ضمن النطاق.</small>
+</section><section class="box pad"><h2>فحص السجلات</h2><b id=stats></b><p id=health></p>
+<button id=test>مقارنة مع النظام</button><small>قراءة فقط · مطابقة الحالة والوردية حسب الباج والتاريخ</small><p id="checkSummary" role="status">افحص السجلات المحددة قبل الحفظ.</p>
+</section><section class="box pad"><h2>تأكيد الحفظ</h2><label class=consent><input id=ready type=checkbox>راجعت الاختلافات وأوافق على حفظ السجلات المختلفة فقط.</label>
+<button class=primary id=run disabled>حفظ الاختلافات فقط</button><button id=stop disabled>إيقاف العملية</button>
+</section>
+<button type="button" id="trackCard" aria-haspopup="dialog" aria-controls="trackDialog" class="box pad tracking"><b>متابعة التنفيذ</b><small id=progressText>بانتظار البيانات</small><span id="activityBadge"></span><span class="moreLog">سجل العمليات</span></button>
+</aside></div></main>
+<dialog id=recordsDialog dir=rtl aria-labelledby=recordHeading><div class="bar tools"><h2 id=recordHeading>سجلات الأقسام</h2><div class="bar sub"><button id="reviewFlags">صفوف المراجعة</button><button id="viewPicks" hidden></button><button id=all>تحديد الكل</button><button id=none>إلغاء التحديد</button><button id=fold>طي الكل</button><button hidden id=clearView>عرض الكل</button><small id=shown aria-live=polite></small></div><input id=find type=search aria-label="بحث" placeholder="ابحث بالقسم أو الباج أو الملاحظة"><select id=filter aria-label="تصفية الحالة"><option value="">كل الحالات</option><option>حاضر</option><option>غائب</option><option>إجازة</option><option>منقول</option><option value="diff">مختلف عن النظام</option><option value="same">مطابق ومستبعد</option><option value="hold">معلّق</option><option value="issues">تحتاج مراجعة</option></select><button id=exitRecords aria-label="إغلاق النافذة"></button></div>
+
+<div id=panels></div><div id=empty></div>
+<footer><small>البحث والتصفية يغيّران العرض فقط. يُحفظ المختلف فقط في الأقسام المحددة حتى إذا كان مخفياً بالتصفية. صدّر البيانات قبل إغلاق التبويب.</small><button id=doneRecords class=primary>تمت المراجعة</button></footer>
+</dialog><dialog id="confirmBox" dir="rtl" aria-labelledby="saveHeading" aria-describedby="saveWarn">
+<header class="ch"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#d9f5ef"/><path d="M16 13h-3v21h18V13h-3m-10 0v-2h8v4h-8zm-1 11 4 4 7-8" stroke="#007565" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><div><h2 id="saveHeading">مراجعة الدفعات قبل الحفظ</h2><small id="scopeLabel"></small></div><button id="exitBox" aria-label="إغلاق النافذة" type="button"></button></header>
+<div class="cb">
+<div class="overview"><div class="ring" id="ring"><div><b id="total"></b><small>إجمالي السجلات</small></div></div>
+<div class="distribution"><h3>توزيع حالات الحضور</h3><div id="legend"></div></div>
+<div id="totals"></div></div>
+<div class="tableTitle"><h3>تفاصيل الدفعات</h3><small>اضغط على الدفعة لعرض الباجات والملاحظات</small></div>
+<div class="gridScroll"><table aria-label="الدفعات التي ستُحفظ"><thead><tr><th>الدفعة</th><th>القسم وتاريخ الدوام</th><th>الحالة</th><th>الدخول</th><th>الخروج</th><th>العدد</th></tr></thead><tbody id="batchRows"></tbody></table></div>
+</div>
+<footer><small id="saveWarn">سيُحدّث الحفظ سجلات النظام. إيقاف العملية لا يُلغي الدفعات المرسلة.</small><form method="dialog"><button value="cancel" autofocus>العودة للمراجعة</button><button class="primary" value="ok" id="commitButton">تأكيد الحفظ</button></form></footer>
+</dialog>
+
+<dialog id="trackDialog" dir="rtl" aria-labelledby="trackTitle">
+<div class="tHead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><h2 id="trackTitle">متابعة التنفيذ</h2><span id="tBadge"></span><button id="trackClose" autofocus aria-label="إغلاق المتابعة"></button></div>
+<div class="tContent">
+<div class="tHero">
+<div class="tDial" role="progressbar" aria-label="نسبة الإنجاز" aria-valuemin="0" aria-valuemax="100" id="tDial">
+<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51"/><circle id="tArc" cx="60" cy="60" r="51" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/></svg><div><strong id="trackPercent" dir="ltr">0%</strong><span>الإنجاز</span></div></div>
+<div class="tInfo"><div id="tMode"></div><b id="trackStatus" role="status"></b>
+<div class="tFacts"><div><span>إجمالي الدفعات</span><b id="tAll"></b></div><div><span>المكتملة</span><b id="tFinished"></b></div><div><span>المتبقية</span><b id="tLeft"></b></div></div></div>
+</div>
+<div class="tBar"><h3>سجل العمليات</h3><b id="tNumber">0</b><button id="tFilter" aria-pressed="false">التنبيهات فقط</button></div>
+<div id="tEvents" role="log" tabindex="0"></div>
+<div id="tEmpty"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="6" width="27" height="36" rx="5"/><path d="M16 15h13M16 22h8M16 29h4"/><circle cx="34" cy="33" r="10"/><path d="M34 28v6l4 2"/></svg><b id="tHint"></b><small id="tHelp"></small></div>
+</div>
+<div class="tBottom"><small id="tNote"></small><button id="trackStop" hidden>إيقاف العملية</button><button class="primary" id="trackDone">إغلاق</button></div>
+</dialog>
+<progress hidden id="progress" value="0" max="1" style="display:none"></progress>
+<dialog id="removeBox" dir="rtl" aria-labelledby="removeTitle" aria-describedby="removeDetail removeNote">
+<div class="removeTop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><h2 id="removeTitle"></h2><button id="dismissRemoval" aria-label="إغلاق"></button></div>
+<div id="removeDetail"><bdi id="removeName"></bdi><small id="removeCount"></small></div>
+<p id="removeNote">ستفقد التعديلات المحلية على العناصر التي تزيلها. ستبقى بيانات النظام والملف الأصلي دون تغيير.</p>
+<div class="removeActions"><button id="keepItem" autofocus>إلغاء</button><button id="removeItem">تأكيد الإزالة</button></div></dialog>
+<dialog id="paper" aria-labelledby="paperTitle" dir="rtl">
+<div class="paperBar"><strong id="paperTitle">ورقة الحضور</strong><button id="jumpRow">تحرير السجل</button><button id="backPaper">إغلاق</button></div>
+<div id="paperBody"><div id="paperList"></div><div id="sheetView"><div id="surface"><canvas id="sheet"></canvas><div id="marks"></div></div></div></div>
+<div class="paperBar"><span id="paperMsg" role="status"></span><button id="prevRow">السابق</button><button id="nextRow">التالي</button></div></dialog>
+<script src="driver.js"></script><script src="tracking.js"></script><script src="review.js"></script><script src="compare.js"></script><script src="records.js"></script><script src="ui.js"></script><script src="pdf.js"></script><script src="chat.js"></script><script src="uploads.js"></script><script src="provider.js"></script><script src="scan.js"></script><script src="confirm.js"></script><script src="dashboard.js"></script><script src="batch.js"></script></body></html>

@@ -1,0 +1,40 @@
+#confirmBox{padding:0;width:min(850px,95vw);max-width:96vw;max-height:94dvh;overflow:hidden;border:none;box-shadow:0 28px 90px #041e3940;border-radius:21px;font:14px/1.55 "Segoe UI",Tahoma,Arial,sans-serif;color:#172f46;background:white}
+#confirmBox[open]{display:flex;flex-direction:column}
+#confirmBox::backdrop{background:#0a223c85;backdrop-filter:blur(3px)}
+#confirmBox .ch,#confirmBox footer{background:white;color:inherit;flex:none;padding:16px 23px}
+#confirmBox .ch{display:flex;gap:13px;align-items:center;border-bottom:1px solid #e1e9ef}
+#confirmBox .ch>div{min-width:0;flex:1}
+#scopeLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#confirmBox h2{font-size:20px}#confirmBox h3{font-size:15px;margin:0}
+#exitBox{width:34px;height:34px;padding:0;background:#f2f5f8;color:#405b72;font:22px Arial;border:0}
+.cb{overflow:auto;padding:18px 23px;min-height:0}
+.overview{display:grid;grid-template-columns:126px 1fr 1fr;gap:26px;align-items:center;padding:16px 24px;border:1px solid #dfe9ee;background:#f8fbfd;border-radius:16px}
+.ring,.ring>div{display:grid;place-content:center;text-align:center;border-radius:50%;aspect-ratio:1}
+.ring>div{width:101px;background:#f8fbfd}
+.ring b{font:bold 29px Arial}.ring small{font-size:11px;margin-top:3px}
+#legend>div,#totals>div,.tableTitle,#confirmBox form{display:flex;align-items:center;gap:9px}
+#legend>div{margin-top:5px}#legend i{width:9px;height:9px;border-radius:50%}
+#legend b,#totals b{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+#legend small{width:50px;text-align:left;direction:ltr}
+#totals{padding-inline-start:22px;border-inline-start:1px solid #dae4eb}
+#totals>div{padding:6px 0;color:#435c70}#totals b{font-size:17px;color:#173953}
+.tableTitle{justify-content:space-between;flex-wrap:wrap;margin:16px 0 9px}
+.gridScroll{overflow:auto;border:1px solid #dde6ed;border-radius:13px}
+#confirmBox table{min-width:600px;font-size:13px}
+#confirmBox th,#confirmBox td{padding:7px 12px;text-align:start;font-variant-numeric:tabular-nums}
+#confirmBox th{background:#edf3f7;color:#466078;font-weight:600}
+#confirmBox tr.batch{cursor:pointer}
+#confirmBox td:nth-child(2){width:32%;overflow-wrap:anywhere}
+#confirmBox td:first-child,#confirmBox th:first-child{width:70px;position:static;box-shadow:none}
+#confirmBox td small{font-size:11px;text-align:right}
+#confirmBox tr.batch button{padding:3px 7px;color:#36576c;background:#eff5f8;font-size:12px}
+.batch button:before{content:"＋ ";color:#007765}.batch button[aria-expanded=true]:before{content:"− "}
+.chip{display:inline-block;border-radius:20px;padding:3px 12px;font-weight:650}
+.overnight{color:#955413}.proportion{height:4px;background:#e5ebf1;width:64px;border-radius:6px;overflow:hidden}.proportion i{display:block;height:100%}
+#confirmBox .expanded td{background:#f4faf9;overflow-wrap:anywhere;white-space:normal;color:#31516a}
+.expanded div{text-align:right;font:14px/1.8 monospace}
+#confirmBox footer{border-top:1px solid #dee7ee;display:flex;align-items:center;gap:16px;justify-content:space-between}
+#confirmBox footer small{max-width:390px;color:#80521e;font-size:12px}
+#confirmBox form{margin:0;flex-shrink:0}
+@media(max-width:730px){#confirmBox footer{flex-direction:column;align-items:stretch;gap:6px}#confirmBox form{justify-content:space-between}.overview{grid-template-columns:104px 1fr;gap:12px;padding:12px}.ring>div{width:83px}#totals{grid-column:1/-1;display:flex;justify-content:space-between;border:0;padding:0;gap:5px}#totals>div{font-size:12px;gap:5px}#confirmBox .ch,#confirmBox footer,.cb{padding:12px}#confirmBox h2{font-size:17px}}
+@media(max-height:450px){#confirmBox footer small,#scopeLabel{display:none}#confirmBox footer,#confirmBox .ch{padding-block:6px}}

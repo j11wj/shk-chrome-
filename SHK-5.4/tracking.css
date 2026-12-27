@@ -1,0 +1,54 @@
+#trackDialog{--tone:#087d72;--wash:#e5f8f2;width:min(750px,95vw);max-height:92dvh;overflow:hidden;border-radius:21px;box-shadow:0 28px 95px #071f3e42;color:#162e47;background:#fff;font:14px/1.6 "Segoe UI",Tahoma,Arial,sans-serif}
+#trackDialog[open]{display:flex;flex-direction:column;animation:showTrack .2s ease-out}
+@keyframes showTrack{from{transform:translateY(8px);opacity:.4}}
+#trackDialog[data-mode=idle]{--tone:#536b87;--wash:#eef3f8}
+#trackDialog[data-mode=paused]{--tone:#aa4c20;--wash:#fff0df}
+#trackDialog::backdrop{background:#081f3e80;backdrop-filter:blur(5px)}
+.tHead,.tBottom,.tBar,.tHero,.tFacts,.tLine{display:flex;gap:12px;align-items:center}
+.tHead,.tBottom{flex:none;padding:16px 24px;border-bottom:1px solid #e5edf2}
+.tHead svg{width:36px;height:36px;background:#def5ef;color:#007b6a;padding:7px;border-radius:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#trackTitle{font-size:19px}
+#tBadge{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;background:var(--wash);color:var(--tone);font-size:12px;font-weight:600;border-radius:25px}
+#tBadge:before{content:"";height:7px;width:7px;border-radius:50%;background:currentColor}
+[data-mode=live] #tBadge:before{animation:beacon 1.6s infinite}
+@keyframes beacon{50%{box-shadow:0 0 0 4px #0d94882a}}
+#trackClose,#tFilter{margin-inline-start:auto}
+.tContent{padding:20px 24px;overflow:auto;min-height:0}
+.tHero{border-radius:17px;padding:21px 26px;gap:30px;background:linear-gradient(116deg,#102840,#163d54);color:white}
+.tDial{position:relative;width:130px;flex:none;aspect-ratio:1;color:#d3e5f1}
+.tDial svg{width:100%;transform:rotate(-90deg);fill:none;stroke:#ffffff26;stroke-width:8}
+#tArc{stroke:#4be2bf;stroke-linecap:round;transition:stroke-dashoffset .5s ease}
+[data-mode=paused] #tArc{stroke:#ffc26e}
+.tDial>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:12px}
+#trackPercent{display:block;color:white;font:700 29px/1.2 Arial}
+.tInfo{flex:1;min-width:0}
+#tMode{color:#a7dfd7;font-size:12px}
+#trackStatus{display:block;font-size:18px;margin-block:2px 12px;overflow-wrap:anywhere}
+.tFacts{border-top:1px solid #ffffff30;padding-top:12px;gap:0}
+.tFacts div{flex:1;color:#cadde8;font-size:12px}
+.tFacts div+div{border-inline-start:1px solid #ffffff26;padding-inline-start:16px}
+.tFacts b{display:block;color:white;font:700 21px/1.4 Arial}
+#tFinished{color:#67ebc8}
+.tBar{margin:18px 0 10px;gap:8px}
+.tBar h3{margin:0;font-size:16px}
+#tNumber{background:#edf3f8;border-radius:8px;padding:1px 8px;color:#43607a;font-size:12px}
+#tFilter{font-size:12px;padding:5px 10px}
+#tFilter[aria-pressed=true]{background:#fff2e0;color:#934613;border-color:#e9bd86}
+#tEmpty,#tEvents{border-radius:13px;border:1px solid #e1e9f1}
+#tEmpty{text-align:center;background:#f8fafc;padding:19px 8px}
+#tEmpty svg{display:block;margin:0 auto 6px;width:42px;fill:#fff;stroke:#7191ac;stroke-width:2;stroke-linecap:round}
+#tEmpty small{margin-top:4px}
+#tEvents{overflow:auto;max-height:clamp(125px,31vh,300px);overscroll-behavior:contain}
+.tLine{padding:10px 14px;align-items:baseline}
+.tLine+.tLine{border-top:1px solid #edf1f5}
+.tLine span{flex:1;overflow-wrap:anywhere;white-space:pre-line}
+.tLine i{flex:none;text-align:center;width:22px;line-height:22px;border-radius:50%;background:#edf4fe;color:#3867a6;font-style:normal;font-weight:700}
+.tLine[data-level=ok] i{background:#def8f0;color:#007461}
+.tLine[data-level=warn] i{background:#ffe8cb;color:#98450f}
+.tLine[data-level=warn]{background:#fffbf5}
+.tLine time{font:12px monospace;color:#5b7187}
+.tBottom{border-block:1px solid #e5edf2;border-bottom:none;padding-block:13px}
+.tBottom small{margin-inline-end:auto}
+#trackDone{min-width:90px}
+@media(max-width:570px){.tContent,.tHead,.tBottom{padding:12px}.tHero{gap:10px;padding:12px}.tDial{width:86px}#trackPercent{font-size:20px}.tFacts div+div{padding-inline-start:6px}.tFacts div{font-size:11px}#trackStatus{font-size:14px}.tBottom{flex-wrap:wrap}.tBottom small{width:100%}.tHead{gap:6px}#trackTitle{font-size:16px}.tLine{gap:6px;padding:8px}.tLine time{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#trackDialog[open],#tBadge:before{animation:none!important}#tArc{transition:none}}
