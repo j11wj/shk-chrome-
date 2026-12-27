@@ -2,12 +2,12 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  let phase='فتح التقرير',detail='';
  function stage(s){phase=s;detail='';globalThis.chrome?.runtime?.sendMessage({stage:s})?.catch(()=>{})}
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const norm=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u200e\u200f\u061c]/g,'').replace(/\s+/g,' ').trim();
+ const norm=s=>String(s).replace(/[\u0660-\u0669\u06f0-\u06f9]/g,d=>d.charCodeAt(0)&15).replace(/[\u200e\u200f\u061c]/g,'').replace(/\s+/g,' ').trim();
  const txt=e=>norm(e.innerText||e.textContent||'');
  const all=(sel,root=document)=>[...root.querySelectorAll(sel)].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
  const one=a=>a.length===1?a[0]:null;
  const check=(v,m)=>{if(!v)throw Error(m);return v};
- async function wait(fn,msg){for(let i=0;i<75;i++){let v=fn();if(v)return v;await sleep(160)}throw Error(msg)}
+ async function wait(fn,msg,seconds=12){for(const end=Date.now()+seconds*1000;Date.now()<end;){let v=fn();if(v)return v;await sleep(160)}throw Error(msg)}
  const button=(re,root=document)=>one(all('button,[role=button],label',root).filter(e=>re.test(txt(e))));
  const press=async(re,root)=>{let el=await wait(()=>button(re,root),'تعذر تحديد الزر '+re.source);check(!el.disabled,'الزر معطل');el.click();await sleep(250)};
  function fill(e,v){
@@ -129,8 +129,8 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  check(mode==='commit','الحفظ غير مسموح');
  const success=()=>all('[role=alert],[role=status],.toast,.Toastify__toast,[data-sonner-toast],.swal2-popup,.alert-success,.ant-message-success').some(e=>/بنجاح|تم (الحفظ|التعديل|التحديث|التطبيق)|successfully/i.test(txt(e))&&!/فشل|خطأ|تعذر|لم يتم|error|failed/i.test(txt(e)));
  check(!success(),'توجد رسالة نجاح سابقة');stage('انتظار تأكيد الموقع بعد الحفظ');sent=true;save.click();
- await wait(()=>success()||!button(saveRe),'لم يتأكد إرسال الدفعة');
- await wait(()=>!button(saveRe),'لم تغلق نافذة التعديل');
+ await wait(()=>success()||!button(saveRe),'لم يتأكد إرسال الدفعة',90);
+ await wait(()=>!button(saveRe),'لم تغلق نافذة التعديل',90);
  return {ok:'أُرسل الحفظ، جارٍ التحقق من التقرير'}
  }catch(e){return {error:phase+' — '+detail+' — '+(mode==='audit'?'تعذر تأكيد النتيجة، لا تكرر الحفظ قبل المراجعة. ':sent?'تم إرسال الحفظ. تحقق من النتيجة يدوياً. ':'لم يُرسل حفظ هذه الدفعة. ')+e.message}}
 }

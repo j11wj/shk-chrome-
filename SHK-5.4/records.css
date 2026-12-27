@@ -1,6 +1,3 @@
-#keyToggle{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-#keyToggle[aria-expanded=true]{background:#ecfaf8;color:#065c53}
-#keyToggle+#report{margin-inline-start:0}
 #keyMenu #keyDone{background:#007765;color:white;min-width:58px}
 #drop .fileActions{margin-inline-start:auto}
 #recordCard{display:flex;align-items:center;width:100%;gap:16px;padding:22px;text-align:start;background:white;border:1px solid #d7e3e9;border-radius:16px;box-shadow:0 3px 10px #122f4806;transition:border-color .15s,box-shadow .15s}

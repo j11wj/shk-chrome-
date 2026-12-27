@@ -1,28 +1,10 @@
-#batchTools:not([hidden]),.paperBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@font-face{font-family:"Noto Kufi Arabic";src:url(fonts/NotoKufiArabic-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:"Noto Kufi Arabic";src:url(fonts/NotoKufiArabic-Bold.ttf);font-weight:700;font-display:swap}
+html body,body *{font-family:"Noto Kufi Arabic",Arial,sans-serif!important}
+body>header nav button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#batchTools:not([hidden]){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #batchTools{margin:0 0 8px;padding:6px 12px;border-radius:12px;background:#e5f1f3;color:#173d50;font-size:13px}
-#queueCount,.paperBar :is(strong,span){margin-inline-end:auto;flex:1;min-width:120px;overflow-wrap:anywhere}
-#batchTools button,.paperBar button,#paperList button{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;min-height:34px;font-size:12px}
+#queueCount{margin-inline-end:auto;flex:1;min-width:120px;overflow-wrap:anywhere}
+#batchTools button{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;min-height:34px;font-size:12px}
 #purge{color:#a42b41;background:#fff;border-color:#ecc7ce}
 #purge:hover{background:#fff1f3}
-#batchTools [hidden],#viewPicks[hidden],#reviewFlags[hidden],#surface[hidden]{display:none!important}
-#recordsDialog .hasSource td:last-child{min-width:155px;width:16%;white-space:normal}
-#recordsDialog .hasSource td:last-child button{padding:4px;margin:2px;vertical-align:middle;min-height:28px}
-#recordsDialog .hasSource td:last-child :is(.pickRow,.showRow):before{display:none}
-#recordsDialog .hasSource td:last-child :is(.pickRow,.showRow){color:#006658;background:#e4f5ef}
-#recordsDialog .hasSource td:last-child .pickRow[aria-pressed=true]{background:#007565;color:#fff}
-#recordsDialog .pickRow svg{display:block}
-#recordsDialog .hasSource td:last-child small{display:block;white-space:normal;overflow-wrap:anywhere}
-#recordsDialog table:has(.hasSource){min-width:975px}
-#paper{width:min(1460px,96vw);height:91dvh;padding:0;border:0;border-radius:18px;color:#173148;background:white}
-#paper[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#paper::backdrop{background:#0b253c99;backdrop-filter:blur(4px)}
-.paperBar{padding:12px 18px;font-size:13px}
-#paperBody{display:grid;grid-template-columns:215px minmax(0,1fr);background:#edf3f6;min-height:0}
-#paperList,#sheetView{overflow:auto;padding:10px}
-#paperList button{display:block;width:100%;margin-bottom:6px;text-align:right}
-#paperList button[aria-current=true],#jumpRow{background:#007568;color:white}
-#surface{position:relative;direction:ltr;width:100%;min-width:660px}
-#sheet{width:100%;display:block}
-#marks .rowMark{position:absolute;border-radius:2px;border:2px solid #d88c00;background:#ffc33438;padding:0;min-height:0;min-width:0}
-#marks .current{border-color:#0061cf;background:#1b85ff36;box-shadow:0 0 0 1px white;z-index:1}
-@media(max-width:720px){#paperBody{grid-template-columns:1fr;grid-template-rows:78px 1fr}#paperList{display:flex;gap:5px}#paperList button{flex:none;width:180px}}

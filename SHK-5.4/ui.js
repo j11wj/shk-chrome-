@@ -43,7 +43,7 @@ function update(){
  $('health').textContent=error||'جاهز للفحص · عدد الدفعات قبل المقارنة '+batches;
  $('health').style.color=error?'#995213':'#007665';
  $('ready').disabled=!!error;$('run').disabled=!!error||!$('ready').checked;
- syncCheck(snapshot);filterRows(false);window.updatePicks?.();updateCard(total,counts[0],issues.size)
+ syncCheck(snapshot);filterRows(false);updateCard(total,counts[0],issues.size)
 }
 function filterRows(expand=true){
  const term=digits($('find').value.trim()).toLowerCase(),status=$('filter').value;let shown=0;
@@ -52,7 +52,7 @@ function filterRows(expand=true){
  const rows=p.querySelectorAll('tbody tr');
  for(const r of rows){
  const matches=!term||digits(r.querySelector('td:nth-child(6) input').value.toLowerCase()).includes(term)||digits(name).includes(term)||digits(r.querySelector('input').value).includes(term);
- r.hidden=(selectedView&&!enabled)||!(matches&&(!status||status===r.dataset.match||(status==='issues'?r.classList.contains('bad'):r.querySelector('select').value===status)));
+ r.hidden=(selectedView&&!enabled)||!(matches&&(!status||status===r.dataset.match||(status==='issues'?r.classList.contains('bad')||r.querySelector('select').value==='للمراجعة':r.querySelector('select').value===status)));
  if(!r.hidden)n++
  }
  p.hidden=!!(selectedView||term||status)&&!n;

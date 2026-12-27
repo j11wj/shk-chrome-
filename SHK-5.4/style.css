@@ -40,7 +40,7 @@ header nav{height:auto;min-height:80px;padding-block:12px}
 .heading p{font-size:13px;color:#c7d7e5;margin-top:3px}
 .actions{justify-content:flex-start;margin:18px 0;direction:rtl}
 @media(max-width:600px){header nav{flex-wrap:wrap;gap:8px}.heading h1{font-size:21px}.heading p{font-size:12px}.actions{gap:8px}.actions button{flex:1;padding-inline:6px}}
-#apiKey{flex:1;min-width:170px}.pad .bar button{width:auto}.pad .bar{margin-top:10px}article>small,#scanStatus{padding:8px 14px;color:#005d54;background:#e9f8f4;overflow-wrap:anywhere}#scanStatus:empty{display:none}td small{color:#974507;min-width:115px}
+.pad .bar button{width:auto}.pad .bar{margin-top:10px}article>small,#scanStatus{padding:8px 14px;color:#005d54;background:#e9f8f4;overflow-wrap:anywhere}#scanStatus:empty{display:none}td small{color:#974507;min-width:115px}
 #checkSummary{background:#eff5fa;padding:10px;border-radius:9px;margin-block:10px;font-weight:600}
 .matchLabel{max-width:220px;min-width:106px;white-space:normal;font-size:12px;line-height:1.5;padding:4px 6px;border-radius:5px;margin-top:4px}
 [data-match=same] .matchLabel{color:#06604f;background:#dcf7ee}
@@ -48,10 +48,6 @@ header nav{height:auto;min-height:80px;padding-block:12px}
 [data-match=hold] .matchLabel{color:#61419b;background:#f0e9ff}
 .fileActions{display:flex;align-items:center;gap:9px;margin-inline-start:auto;flex-wrap:wrap}
 #drop .fileActions button{margin:0;width:auto;white-space:nowrap}
-#drop #keyToggle{display:flex;align-items:center;gap:7px;border:1px solid #d4e2ea;color:#385369}
-#drop #keyToggle[aria-expanded=true]{color:#007765;background:#eaf8f5}
-#keyToggle span{font-size:17px;line-height:1}
-#keyToggle[aria-expanded=true] span{transform:rotate(180deg)}
 #keyMenu{position:fixed;z-index:1000;background:#fff;border:1px solid #d7e3eb;border-radius:15px;box-shadow:0 14px 42px #10283e26;width:min(370px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:18px}
 #keyLabel{font-weight:700;font-size:16px}
 #keyMenu small{margin-top:5px}
@@ -60,4 +56,3 @@ header nav{height:auto;min-height:80px;padding-block:12px}
 #keyMenu a{font-size:13px;margin-inline-start:auto}
 .scanLine{display:flex;align-items:center;gap:8px}
 .scanLine #scanStatus:not(:empty){margin-bottom:12px;flex:1}
-#cancelScan{margin-bottom:12px}

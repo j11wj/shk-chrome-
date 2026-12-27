@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),rtlText=t=>String(t).replace(/\d+(?:[-:/.,]\d+)*/g,v=>'\u2066'+v+'\u2069'),note=trackEvent;
 const states=['حاضر','غائب','إجازة','منقول','للمراجعة'],header=['تاريخ الدوام','القسم','الباج','الحالة','الدخول','الخروج','تاريخ الخروج','ملاحظات إضافية'];
-const digits=s=>s.replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x));
+// Arabic-Indic and Persian digits share their low four bits with 0-9. Invisible direction marks are dropped.
+const digits=s=>String(s).replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,'').replace(/[\u0660-\u0669\u06f0-\u06f9]/g,x=>x.charCodeAt(0)&15);
 function ensure(v,msg){if(!v)throw Error(msg)}
 function parse(text){
  const sep=[',',';','\t'].find(x=>text.split('\n')[0].includes(x));
@@ -14,23 +15,7 @@ function parse(text){
  else field+=c
  }
  ensure(!q&&lines.length>1,'ملف فارغ أو اقتباس غير مغلق');
- const h=lines.shift(),groups=new Map();
- ensure(header.slice(0,6).every(k=>h.includes(k)),'استخدم عناوين القالب المرفق');
- for(let line of lines){
- ensure(line.length===h.length,'عدد أعمدة غير صحيح');
- let [date,dept,id,state,a,b,out,n]=header.map(k=>line[h.indexOf(k)]||'');
- date=digits(date);id=digits(id);
- // Blank department/date are allowed so exported drafts can be re-imported; plan() still blocks them.
- ensure(!date||(/^\d{4}-\d\d-\d\d$/.test(date)&&!isNaN(Date.parse(date))&&new Date(date).toISOString().startsWith(date)),'راجع القسم والتاريخ YYYY-MM-DD');
- state=({'مجاز':'إجازة','اجازة':'إجازة','نقل':'منقول'})[state]||state;
- ensure(states.includes(state),'حالة غير معروفة للباج '+id);
- [a,b]=[a,b].map(t=>digits(t).replace(/^(\d):/,'0$1:').replace(/^(\d\d:\d\d):00$/,'$1'));
- ensure([a,b].every(t=>!t||/^([01]\d|2[0-3]):[0-5]\d$/.test(t)),'استخدم توقيت 24 ساعة للباج '+id);
- let key=JSON.stringify([date,dept]);
- if(!groups.has(key))groups.set(key,{date,dept,rows:[]});
- groups.get(key).rows.push([id,state,a,b,n]);
- }
- return [...groups.values()]
+ return fromTable(lines)
 }
 function refresh(){$('ready').checked=false;update()}
 function panel({date='',dept='',rows=[[]]},defer=false){
@@ -57,11 +42,13 @@ async function importBatch(files){
 
  try{
  scanStatus('');
- const groups=await ingest(files);
+ const {groups,errors}=await ingest(files);
+ for(const e of errors)note('تعذر استيراد '+e,true);
+ if(errors.length)scanStatus('لم تُستورد: '+errors.join(' — '));
  if(!groups.length)return;
  for(let g of groups){
  if(g.date&&(!$('from').value||g.date<$('from').value))$('from').value=g.date;
- if(!$('to').value||g.date>$('to').value)$('to').value=g.date;
+ if(g.date&&(!$('to').value||g.date>$('to').value))$('to').value=g.date;
  panel(g,true);$('panels').lastElementChild.fileCard=attached.get(g.file);sourceInfo(g)
  }
  finishFiles(files,true);note('تمت إضافة '+groups.length+' جداول. راجع تواريخ الأقسام.')
@@ -161,8 +148,8 @@ async function execute(jobs){
  }
  }
  if(!cancelled)note('اكتمل التحقق من الدفعات المحددة');
- }catch(e){if(home)await chrome.tabs.update(home.id,{active:true}).catch(()=>{});note('توقف التنفيذ. '+e.message+'\nراجع آخر دفعة والدفعات السابقة في التقرير قبل إعادة التنفيذ.')}
- finally{$('progressText').textContent=(done===jobs.length?'اكتمل التحقق':'توقف التنفيذ')+' · '+done+' من '+jobs.length;tabId=null;controls.forEach(e=>e.disabled=false);$('ready').checked=false;$('stop').disabled=true;refresh()}
+ }catch(e){if(home)await chrome.tabs.update(home.id,{active:true}).catch(()=>{});note((cancelled?'أُوقفت العملية بطلبك.':'توقف التنفيذ. '+e.message)+'\nراجع آخر دفعة والدفعات السابقة في التقرير قبل إعادة التنفيذ.')}
+ finally{if(cancelled&&tabId)await chrome.tabs.remove(tabId).catch(()=>{});$('progressText').textContent=(done===jobs.length?'اكتمل التحقق':'توقف التنفيذ')+' · '+done+' من '+jobs.length;tabId=null;controls.forEach(e=>e.disabled=false);$('ready').checked=false;$('stop').disabled=true;refresh()}
 }
 
 function askRemoval(kind,label,count){

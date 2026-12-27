@@ -1,7 +1,7 @@
 // Read-only. This function is serialized by chrome.scripting.
 async function inspectAttendance(date,ids){
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
- const norm=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u200e\u200f\u061c]/g,'').replace(/\s+/g,' ').trim();
+ const norm=s=>String(s||'').replace(/[\u0660-\u0669\u06f0-\u06f9]/g,d=>d.charCodeAt(0)&15).replace(/[\u200e\u200f\u061c]/g,'').replace(/\s+/g,' ').trim();
  function scope(){
  const url=new URL(location.href),q=url.searchParams;
  if(url.origin!=='https://accounts.shkreports.com'||!/^\/hr\/attendance-daily\/?$/.test(url.pathname)||q.get('startDate')!==date||q.get('endDate')!==date||q.get('search')!==ids.join(','))throw Error('تغيّر البحث أو التاريخ أثناء الفحص')
@@ -113,8 +113,21 @@ function paintCheck(records,results){
  }
  if(!count('diff'))note(count('hold')?'لا توجد اختلافات مؤكدة. راجع المعلّق.':'جميع السجلات مطابقة. لا حاجة للحفظ.')
 }
+// Chrome may not draw a virtual table in a hidden tab, so an incomplete read is repeated with the tab in front.
+async function readReport(date,ids){
+ const read=async()=>(await chrome.scripting.executeScript({target:{tabId},func:inspectAttendance,args:[date,ids]}))[0]?.result;
+ const complete=r=>r?.rows&&ids.every(id=>r.rows.some(x=>x.id===id));
+ let result=await read();
+ if(!complete(result)&&!cancelled){
+  note('القراءة في الخلفية غير مكتملة. إعادة القراءة بعد عرض التبويب.');
+  await chrome.tabs.update(tabId,{active:true});await new Promise(r=>setTimeout(r,600));
+  result=await read()
+ }
+ return result
+}
 async function checkSystem(records){
  resetCheck();cancelled=false;
+ const home=await chrome.tabs.getCurrent();
  const limit=Number($('capacity').value),batches=queries(records,limit);
  const results=new Map(),controls=[...document.querySelectorAll('button,input,select')].filter(e=>!e.disabled&&!e.closest('#trackCard,#trackDialog'));
  controls.forEach(e=>e.disabled=true);$('stop').disabled=false;
@@ -134,11 +147,12 @@ async function checkSystem(records){
    }
    if(cancelled)break;
    ensure(loaded,'تحقق من تسجيل الدخول إلى نظام الحضور');
-   const [out]=await chrome.scripting.executeScript({target:{tabId},func:inspectAttendance,args:[date,ids]});
-   ensure(out?.result?.rows,out?.result?.error||'تعذرت قراءة النظام');
-   for(const id of ids)results.set(date+'/'+id,out.result.rows);
+   const result=await readReport(date,ids);
+   ensure(result?.rows,result?.error||'تعذرت قراءة النظام');
+   if(!result.rows.length)note('لم يظهر أي سجل ليوم '+date+' حتى بعد عرض التبويب. تأكد من فتح التقرير قبل اعتماد النتيجة.',true);
+   for(const id of ids)results.set(date+'/'+id,result.rows);
    $('progress').value=i+1
-  }finally{await chrome.tabs.remove(tabId).catch(()=>{});tabId=null}
+  }finally{await chrome.tabs.remove(tabId).catch(()=>{});tabId=null;await chrome.tabs.update(home.id,{active:true}).catch(()=>{})}
  }
  if(cancelled)return;
  const checked=records.map(r=>compareOne(r,results.get(r[0]+'/'+r[2])));
@@ -146,7 +160,7 @@ async function checkSystem(records){
  const diff=differences(records);
  note($('checkSummary').textContent);
  if(diff.length)note('دفعات الحفظ بعد المقارنة '+plan(diff,$('from').value,$('to').value,limit).length);
- }finally{
+ }catch(e){if(!cancelled)throw e}finally{
  controls.forEach(e=>e.disabled=false);$('stop').disabled=true;
  $('progressText').textContent=comparison?'اكتملت المقارنة دون حفظ':'لم تكتمل المقارنة · لم يتم الحفظ';
  refresh()
