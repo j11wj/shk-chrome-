@@ -150,7 +150,7 @@ async function fetchReport(date,ids,limit,home){
 async function checkSystem(records){
  resetCheck();cancelled=false;
  const home=await chrome.tabs.getCurrent();
- const limit=Number($('capacity').value),batches=queries(records,limit);
+ const limit=Number($('capacity').value),bad=problems(records,$('from').value,$('to').value),batches=queries(records.filter((_,i)=>!bad[i]),limit);
  const results=new Map(),controls=[...document.querySelectorAll('button,input,select')].filter(e=>!e.disabled&&!e.closest('#trackCard,#trackDialog'));
  controls.forEach(e=>e.disabled=true);$('stop').disabled=false;
  $('progress').max=batches.length;$('progress').value=0;
@@ -177,7 +177,7 @@ async function checkSystem(records){
   $('progress').value=i+1
  }
  if(cancelled)return;
- const checked=records.map(r=>compareOne(r,results.get(r[0]+'/'+r[2])));
+ const checked=records.map((r,i)=>bad[i]?{kind:'hold',message:'ناقص في الملف · '+bad[i]}:compareOne(r,results.get(r[0]+'/'+r[2])));
  paintCheck(records,checked);
  const diff=differences(records);
  note($('checkSummary').textContent);

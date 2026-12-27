@@ -35,6 +35,9 @@ function cleanTime(v){
  return h>23?null:String(h).padStart(2,'0')+':'+m[2]
 }
 const cleanBadge=v=>digits(cellText(v)).replace(/^#\s*/,'');
+const shiftStart={'ص':'07:00','ع':'15:00','م':'19:00'};
+// The shift letter in a department name such as "3538 - ص-المجزر".
+const deptShift=name=>digits(name).match(/^\s*(?:\d+\s*[-–]\s*)?([صعم])\s*[-–]/)?.[1]||'';
 function fromTable(table,{strict=true,shift=0}={}){
  const at=table.slice(0,15).findIndex(r=>{const h=r.map(headerKey);return header.slice(0,6).every(k=>h.includes(k))});
  ensure(at>=0,'استخدم عناوين القالب المرفق');
@@ -45,13 +48,16 @@ function fromTable(table,{strict=true,shift=0}={}){
   const cell=k=>line[h.indexOf(k)]??'';
   const id=cleanBadge(cell('الباج')),dept=cellText(cell('القسم')),state=stateOf(cell('الحالة'))||'للمراجعة';
   const date=cleanDate(cell('تاريخ الدوام'),shift),a=cleanTime(cell('الدخول')),b=cleanTime(cell('الخروج'));
-  // Blank values are allowed so drafts can be completed; plan() still blocks them.
+  // Blank values are allowed so drafts can be completed; problems() keeps them out of comparison and saving.
   ensure(date!==null,'التاريخ غير واضح للباج '+id+'. استخدم YYYY-MM-DD');
   ensure(states.includes(state),'حالة غير معروفة للباج '+id);
   ensure(a!==null&&b!==null,'وقت غير واضح للباج '+id+'. استخدم HH:MM');
   const key=JSON.stringify([date,dept]);
-  if(!groups.has(key))groups.set(key,{date,dept,rows:[]});
-  groups.get(key).rows.push([id,state,a,b,cellText(cell('ملاحظات إضافية'))])
+  if(!groups.has(key))groups.set(key,{date,dept,rows:[],filled:0});
+  // Owner's rule: a missing entry time is taken from the shift.
+  const g=groups.get(key),start=a||(state==='حاضر'&&shiftStart[deptShift(dept)])||'';
+  if(start!==a)g.filled++;
+  g.rows.push([id,state,start,b,cellText(cell('ملاحظات إضافية'))])
  }
  return [...groups.values()]
 }
@@ -61,7 +67,7 @@ function convertPage(page){
  const issues=[],clock=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t);
  const rows=page.rows.map((v,i)=>{
  let id=v.badge,right=v.side==='right',state=right?'حاضر':v.status==='فارغ'?'إجازة':v.status;
- let a=right?(v.start||({'ص':'07:00','ع':'15:00','م':'19:00'}[page.shift]||'')):'',b=right?v.end:'';
+ let a=right?(v.start||(shiftStart[page.shift]||'')):'',b=right?v.end:'';
  let reason=v.issue||(!/^\d+$/.test(id)?'الباج':right?(v.status!=='حاضر'||!clock(a)||!clock(b)||a===b?'الحالة أو الوقت':''):(!['إجازة','غائب','منقول'].includes(state)||v.start||v.end?'الحالة أو الوقت':''));
  if(reason){state='للمراجعة';issues.push([i,'تسلسل '+v.serial+' · '+reason])}
  return [id,state,clock(a)?a:'',clock(b)?b:'',v.note]

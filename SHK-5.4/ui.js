@@ -39,8 +39,8 @@ function update(){
  });
  $('stats').textContent=total+' أقسام محددة · '+counts[0]+' سجل'+(transfer?' · منقول '+transfer:'');
  let error='';
- let batches=0,snapshot;try{snapshot=collect();batches=plan(snapshot,$('from').value,$('to').value,Number($('capacity').value)).length}catch(e){error=e.message}
- $('health').textContent=error||'جاهز للفحص · عدد الدفعات قبل المقارنة '+batches;
+ let batches=0,held=0,snapshot;try{snapshot=collect();const ok=completeRecords(snapshot);held=snapshot.length-ok.length;batches=plan(ok,$('from').value,$('to').value,Number($('capacity').value)).length}catch(e){error=e.message}
+ $('health').textContent=error||'جاهز للفحص · عدد الدفعات قبل المقارنة '+batches+(held?' · ناقص '+held+' سيبقى معلّقاً':'');
  $('health').style.color=error?'#995213':'#007665';
  $('ready').disabled=!!error;$('run').disabled=!!error||!$('ready').checked;
  syncCheck(snapshot);filterRows(false);updateCard(total,counts[0],issues.size)

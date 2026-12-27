@@ -51,9 +51,30 @@ async function importBatch(files){
  if(g.date&&(!$('to').value||g.date>$('to').value))$('to').value=g.date;
  panel(g,true);$('panels').lastElementChild.fileCard=attached.get(g.file);sourceInfo(g)
  }
- finishFiles(files,true);note('تمت إضافة '+groups.length+' جداول. راجع تواريخ الأقسام.')
+ finishFiles(files,true);note('تمت إضافة '+groups.length+' جداول. راجع تواريخ الأقسام.');
+ const filled=groups.reduce((n,g)=>n+(g.filled||0),0);
+ if(filled)note('مُلئ وقت الدخول حسب المناوبة في '+filled+' سجل لأنه غير مكتوب في الملف.')
  }catch(err){note(err.message,true);scanStatus(err.message)}finally{finishFiles(files,false);enableRemoval(files);lock.forEach(e=>e.disabled=false);refresh();syncCards()}
 };
+// One message per record, '' when it is complete. Incomplete records are held and do not block the others.
+function problems(records,start,end){
+ ensure(start&&end&&start<=end,'حدد نطاق التقرير');
+ const seen=new Map(),key=r=>r[0]+'/'+r[2];
+ for(const r of records)seen.set(key(r),(seen.get(key(r))||0)+1);
+ return records.map(r=>{
+  const [date,dept,id,state,a,b]=r;
+  if(!dept||!(date>=start&&date<=end))return 'راجع اسم القسم والتاريخ';
+  if(!/^\d+$/.test(id)||!states.slice(0,4).includes(state))return 'راجع الباج والحالة';
+  if(seen.get(key(r))>1)return 'الباج مكرر في الملف لنفس اليوم';
+  return (state==='حاضر'?(a&&b&&a!==b):(!a&&!b))?'':'راجع ساعات الدخول والخروج'
+ })
+}
+function completeRecords(records){
+ ensure(records.length,'اختر قسماً يحتوي على سجلات');
+ const bad=problems(records,$('from').value,$('to').value),list=records.filter((_,i)=>!bad[i]);
+ ensure(list.length,'لا يوجد سجل مكتمل. '+(bad.find(Boolean)||''));
+ return list
+}
 function plan(records,start,end,limit=200){
  ensure([50,100,200].includes(limit),'سعة غير صالحة');
  ensure(start&&end&&start<=end,'حدد نطاق التقرير');
@@ -106,7 +127,7 @@ for(let action of ['run','test','export'])$(action).onclick=async()=>{
  try{plan(collect(),$('from').value,$('to').value,Number($('capacity').value))}catch(e){note('صُدّر الملف وفيه سجلات غير مكتملة. '+e.message,true)}
  return
  }
- const records=collect();plan(records,$('from').value,$('to').value,Number($('capacity').value));
+ const records=collect();plan(completeRecords(records),$('from').value,$('to').value,Number($('capacity').value));
  if(action==='test'){refresh();await checkSystem(records);return}
  ensure($('ready').checked,'أكد المراجعة أولاً');
  ensure(comparison&&comparison.key===signature(records),'أعد الفحص قبل الحفظ');
