@@ -42,7 +42,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
   scope();
   const sc=check(one(all(list))?.closest('[data-testid="virtuoso-scroller"]'),'تعذر إيجاد منطقة تمرير جدول الحضور');
   const seen=new Map(),index=new Map();
-  sc.scrollTop=0;await sleep(350);
+  sc.scrollTop=0;await sleep(350);let idle=0;
   for(let turn=0;turn<300;turn++){
    scope();
    let rows=await wait(()=>read().length&&read(),'لا توجد صفوف');
@@ -59,7 +59,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
     if(mode==='verify')check(checked(current),'لم يستمر تحديد الموظف');
     else check(!checked(current),'تحديد سابق غير متوقع');
     if(mode==='audit'){
-     const variants={'إجازة':['إجازة','اجازة','مجاز'],'منقول':['منقول','نقل']};
+     const variants={'إجازة':['إجازة','اجازة','مجاز','في إجازة'],'منقول':['منقول','نقل']};
      check((variants[status]||[status]).includes(row.state),'الحالة لا تطابق المطلوب للباج '+id);
      if(entry){
       const times=[...row.shift.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(ص|م|AM|PM)?/gi)].map(m=>{
@@ -73,8 +73,8 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
    }
    if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2){
     if(seen.size===ids.length)return;
-    if(turn>5)break;
-    await sleep(300);continue
+    if(++idle>12)break;
+    {const at=sc.scrollTop;sc.scrollTop=at-60;await sleep(120);sc.scrollTop=at;await sleep(280)}continue
    }
    sc.scrollTop+=Math.max(60,Math.floor(sc.clientHeight*.6));await sleep(300)
   }
