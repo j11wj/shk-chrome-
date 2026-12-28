@@ -46,18 +46,20 @@ function fromTable(table,{strict=true,shift=0}={}){
   if(!line.some(v=>cellText(v)))continue;
   ensure(!strict||line.length===h.length,'عدد أعمدة غير صحيح');
   const cell=k=>line[h.indexOf(k)]??'';
-  const id=cleanBadge(cell('الباج')),dept=cellText(cell('القسم')),state=stateOf(cell('الحالة'))||'للمراجعة';
+  const id=cleanBadge(cell('الباج')),dept=cellText(cell('القسم')),named=stateOf(cell('الحالة'))||'للمراجعة';
   const date=cleanDate(cell('تاريخ الدوام'),shift),a=cleanTime(cell('الدخول')),b=cleanTime(cell('الخروج'));
   // Blank values are allowed so drafts can be completed; problems() keeps them out of comparison and saving.
   ensure(date!==null,'التاريخ غير واضح للباج '+id+'. استخدم YYYY-MM-DD');
-  ensure(states.includes(state),'حالة غير معروفة للباج '+id);
-  ensure(a!==null&&b!==null,'وقت غير واضح للباج '+id+'. استخدم HH:MM');
+  // One unreadable cell sends its own record to review and never rejects the file. The original text stays visible.
+  const unread=[states.includes(named)?'':'الحالة في الملف: '+named,a===null?'الدخول في الملف: '+cellText(cell('الدخول')):'',b===null?'الخروج في الملف: '+cellText(cell('الخروج')):''].filter(Boolean).join(' · ');
+  const state=unread?'للمراجعة':named;
   const key=JSON.stringify([date,dept]);
-  if(!groups.has(key))groups.set(key,{date,dept,rows:[],filled:0});
+  if(!groups.has(key))groups.set(key,{date,dept,rows:[],issues:[],filled:0});
   // Owner's rule: a missing entry time is taken from the shift.
   const g=groups.get(key),start=a||(state==='حاضر'&&shiftStart[deptShift(dept)])||'';
-  if(start!==a)g.filled++;
-  g.rows.push([id,state,start,b,cellText(cell('ملاحظات إضافية'))])
+  if(start&&!a)g.filled++;
+  if(unread)g.issues.push([g.rows.length,unread]);
+  g.rows.push([id,state,start,b||'',cellText(cell('ملاحظات إضافية'))])
  }
  return [...groups.values()]
 }
@@ -138,10 +140,12 @@ async function ingest(files){
  return {groups,errors}
 }
 function sourceInfo(g){
- if(!g.source)return;
- const p=$('panels').lastElementChild,tag=document.createElement('small');
- tag.textContent=g.source+' · '+g.rows.length+' سجل · راجع ثم حدّد القسم '+g.warning;
- p.prepend(tag);p.querySelector('input').checked=false;
+ const p=$('panels').lastElementChild;
+ if(g.source){
+  const tag=document.createElement('small');
+  tag.textContent=g.source+' · '+g.rows.length+' سجل · راجع ثم حدّد القسم '+g.warning;
+  p.prepend(tag);p.querySelector('input').checked=false
+ }
  const trs=p.querySelectorAll('tbody tr');
  for(const [i,msg] of g.issues){
  const label=document.createElement('small');label.textContent=msg;

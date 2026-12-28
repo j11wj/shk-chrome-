@@ -53,7 +53,8 @@ async function importBatch(files){
  }
  finishFiles(files,true);note('تمت إضافة '+groups.length+' جداول. راجع تواريخ الأقسام.');
  const filled=groups.reduce((n,g)=>n+(g.filled||0),0);
- if(filled)note('مُلئ وقت الدخول حسب المناوبة في '+filled+' سجل لأنه غير مكتوب في الملف.')
+ if(filled)note('مُلئ وقت الدخول حسب المناوبة في '+filled+' سجل لأنه غير مكتوب في الملف.');
+ for(const g of groups)if(!g.source)for(const [i,msg] of g.issues)note('الباج '+(g.rows[i][0]||'الفارغ')+' يحتاج مراجعة. '+msg,true)
  }catch(err){note(err.message,true);scanStatus(err.message)}finally{finishFiles(files,false);enableRemoval(files);lock.forEach(e=>e.disabled=false);refresh();syncCards()}
 };
 // One message per record, '' when it is complete. Incomplete records are held and do not block the others.
