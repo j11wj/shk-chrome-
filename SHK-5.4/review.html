@@ -13,12 +13,12 @@
 </section><aside dir=rtl class="execution">
 <section class="box pad"><h2>إعدادات التنفيذ</h2>
 <div class=dates><label>من تاريخ<input type=date id=from></label><label>إلى تاريخ<input type=date id=to></label></div>
-<label class=bar>حجم الدفعة<select id=capacity><option>50</option><option>100</option><option selected>200</option></select></label>
+<label class=bar>حجم الدفعة<select id=capacity><option selected>50</option><option>100</option><option>200</option></select></label>
 <small>يُستخدم يوم كل قسم مرة واحدة ضمن النطاق.</small>
 </section><section class="box pad"><h2>ملخص السجلات</h2><b id=stats></b><p id=health></p>
 <small>يُكتب كل سجل مكتمل في الأقسام المحددة، حتى المطابق للنظام. السجل الناقص لا يُكتب.</small>
 </section><section class="box pad"><h2>تأكيد الحفظ</h2><label class=consent><input id=ready type=checkbox>راجعت السجلات وأوافق على كتابتها كلها في النظام بدل الموجود.</label>
-<button class=primary id=run disabled>حفظ كل السجلات</button><button type="button" id="absentExport" hidden></button><button id=stop disabled>إيقاف العملية</button>
+<button class=primary id=run disabled>حفظ كل السجلات</button><button type="button" id="absentExport" hidden></button><button type="button" id="failExport" hidden></button><button id=stop disabled>إيقاف العملية</button>
 </section>
 <section class="box pad" id="noPunch"><div><h2>حضور بلا بصمة</h2><small>الحاضرون في الأقسام المحددة الذين لا يظهر لهم دخول ولا خروج في تقرير النظام. قراءة فقط.</small></div><p id="noPunchInfo" role="status"></p><div class="bar"><button type="button" id="noPunchFind">استخراج القائمة</button><button type="button" id="noPunchView" hidden>عرض القائمة</button><button type="button" id="noPunchExport" class="primary" hidden>تصدير Excel</button></div></section>
 <button type="button" id="trackCard" aria-haspopup="dialog" aria-controls="trackDialog" class="box pad tracking"><b>متابعة التنفيذ</b><small id=progressText>بانتظار البيانات</small><span id="activityBadge"></span><span class="moreLog">سجل العمليات</span></button>

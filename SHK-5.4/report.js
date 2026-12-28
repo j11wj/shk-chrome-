@@ -69,8 +69,8 @@ async function readReport(date,ids){
  return result
 }
 // Opens one search in a temporary tab. Returns null when stopped.
-async function fetchReport(date,ids,limit,home){
- const url='https://accounts.shkreports.com/hr/attendance-daily/?'+new URLSearchParams({startDate:date,endDate:date,fingerprintStatus:'all',deptType:'ppp',limit,page:1,search:ids.join(',')});
+async function fetchReport(date,ids,home){
+ const url='https://accounts.shkreports.com/hr/attendance-daily/?'+new URLSearchParams({startDate:date,endDate:date,fingerprintStatus:'all',deptType:'ppp',limit:200,page:1,search:ids.join(',')});
  const tab=await chrome.tabs.create({active:false,url});tabId=tab.id;
  try{
   let loaded=false;
@@ -86,8 +86,8 @@ async function fetchReport(date,ids,limit,home){
  }finally{await chrome.tabs.remove(tabId).catch(()=>{});tabId=null;await chrome.tabs.update(home.id,{active:true}).catch(()=>{})}
 }
 // A failed search is repeated in smaller groups. What still cannot be read is left out of the rows.
-async function readBatch(date,ids,limit,home){
- try{return await fetchReport(date,ids,limit,home)}catch(e){
+async function readBatch(date,ids,home){
+ try{return await fetchReport(date,ids,home)}catch(e){
   if(cancelled)return null;
   if(e.fatal)throw e;
   note('تعذرت قراءة '+ids.length+' باج · '+e.message+'. إعادة المحاولة بمجموعات أصغر.',true)
@@ -95,7 +95,7 @@ async function readBatch(date,ids,limit,home){
  const rows=[];let last;
  for(let k=0;k<ids.length&&!cancelled;k+=50){
   const part=ids.slice(k,k+50);
-  try{rows.push(...await fetchReport(date,part,limit,home)||[])}catch(e){
+  try{rows.push(...await fetchReport(date,part,home)||[])}catch(e){
    if(cancelled)break;
    if(e.fatal)throw e;
    last=e;
@@ -118,14 +118,14 @@ async function readSystem(records){
   if(cancelled)break;
   $('progressText').textContent='قراءة النظام · '+(i+1)+' من '+batches.length;
   note('فحص الدفعة '+(i+1)+' من '+batches.length+' · '+date+' · '+ids.length+' سجل');
-  let rows=await readBatch(date,ids,limit,home);
+  let rows=await readBatch(date,ids,home);
   if(!rows)break;
   // A large search can come back short although each badge exists, so the missing ones are searched again in small groups.
   const missing=()=>ids.filter(id=>!rows.some(x=>x.id===id)),first=missing();
   if(rows.length&&first.length&&ids.length>20){
    note('لم يظهر '+first.length+' باج من '+ids.length+'. إعادة البحث عنها بمجموعات صغيرة.');
    for(let k=0;k<first.length&&!cancelled;k+=20){
-    try{rows=rows.concat(await fetchReport(date,first.slice(k,k+20),limit,home)||[])}
+    try{rows=rows.concat(await fetchReport(date,first.slice(k,k+20),home)||[])}
     catch(e){if(!cancelled)note('تعذرت إعادة البحث عن بعض الباجات. '+e.message,true)}
    }
    if(cancelled)break;

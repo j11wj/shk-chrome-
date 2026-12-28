@@ -10,5 +10,5 @@ body main .execution #noPunch{grid-column:1/-1;flex-direction:row;align-items:ce
 .noPunchScroll table{width:100%;border-collapse:collapse}
 .noPunchScroll :is(th,td){padding:7px 10px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
 .noPunchScroll th{position:sticky;top:0;background:#f2f6f9}
-#absentExport{margin-top:8px;color:#8a4708;background:#fff1db;border-color:#efd3a4}
-#absentExport[hidden]{display:none!important}
+:is(#absentExport,#failExport){margin-top:8px;color:#8a4708;background:#fff1db;border-color:#efd3a4}
+:is(#absentExport,#failExport)[hidden]{display:none!important}

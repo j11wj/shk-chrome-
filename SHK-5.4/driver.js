@@ -41,7 +41,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  async function walk(mode){
   scope();
   const sc=check(one(all(list))?.closest('[data-testid="virtuoso-scroller"]'),'تعذر إيجاد منطقة تمرير جدول الحضور');
-  const seen=new Map(),index=new Map();
+  const seen=new Map(),index=new Map(),bad=new Map();
   sc.scrollTop=0;await sleep(350);let idle=0;
   for(let turn=0;turn<300;turn++){
    scope();
@@ -60,24 +60,25 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
     else check(!checked(current),'تحديد سابق غير متوقع');
     if(mode==='audit'){
      const variants={'إجازة':['إجازة','اجازة','مجاز','في إجازة'],'منقول':['منقول','نقل']};
-     check((variants[status]||[status]).includes(row.state),'الحالة لا تطابق المطلوب للباج '+id);
+     if(!(variants[status]||[status]).includes(row.state))bad.set(id,'الحالة في التقرير '+(row.state||'فارغة')+' والمطلوب '+status);
      if(entry){
       const times=[...row.shift.matchAll(/(\d{1,2})(?::(\d{2}))?\s*(ص|م|AM|PM)?/gi)].map(m=>{
        let h=Number(m[1]);if(m[3])h=h%12+(/م|PM/i.test(m[3])?12:0);
        return String(h).padStart(2,'0')+':'+(m[2]||'00')
       });
-      check(times.join(',')===entry+','+exit,'لم تتأكد الوردية للباج '+id)
+      if(!bad.has(id)&&times.join(',')!==entry+','+exit)bad.set(id,'الوردية في التقرير '+(row.shift||'فارغة')+' والمطلوب '+entry+' - '+exit)
      }
     }
     seen.set(id,i);detail='المطابق '+seen.size+' من '+ids.length
    }
    if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2){
-    if(seen.size===ids.length)return;
+    if(seen.size===ids.length)return bad;
     if(++idle>12)break;
     {const at=sc.scrollTop;sc.scrollTop=at-60;await sleep(120);sc.scrollTop=at;await sleep(280)}continue
    }
    sc.scrollTop+=Math.max(60,Math.floor(sc.clientHeight*.6));await sleep(300)
   }
+  if(mode==='audit'&&seen.size){for(const id of ids)if(!seen.has(id))bad.set(id,'لم يظهر في التقرير بعد الحفظ');return bad}
   throw Object.assign(Error('لم تكتمل مطابقة الجدول لهذا اليوم'),{missing:mode==='read'?ids.filter(id=>!seen.has(id)):[]})
  }
  const selected=e=>!!e&&(e.checked||e.getAttribute('aria-pressed')==='true'||e.dataset.state==='checked'||e.getAttribute('aria-selected')==='true'||e.dataset.state==='on'||e.classList.contains('active'));
@@ -95,7 +96,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  stage(mode==='audit'?'قراءة التقرير بعد الحفظ':'مطابقة نتائج البحث المباشر');scope();
  try{await wait(()=>read().some(target),'لم تظهر نتائج اليوم والباجات المطلوبة')}catch(e){if(!read().length)e.missing=ids;throw e}
  await sleep(500);
- if(mode==='audit'){await walk('audit');return {ok:'تطابقت الحالة'+(entry?' والوردية':'')+' في التقرير بعد إعادة فتحه'+(memo?'، راجع نص الملاحظة يدوياً':'')}}
+ if(mode==='audit'){const bad=await walk('audit');return {bad:[...bad],ok:'تطابقت الحالة'+(entry?' والوردية':'')+' في التقرير بعد إعادة فتحه'+(memo?'، راجع نص الملاحظة يدوياً':'')}}
  await walk('read');
  stage('تحديد الكل مرة واحدة');
  const table=one(all(list))?.closest('table');
@@ -132,5 +133,5 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  await wait(()=>success()||!button(saveRe),'لم يتأكد إرسال الدفعة',90);
  await wait(()=>!button(saveRe),'لم تغلق نافذة التعديل',90);
  return {ok:'أُرسل الحفظ، جارٍ التحقق من التقرير'}
- }catch(e){return {cap:sent?0:e.cap||0,missing:sent||phase!=='مطابقة نتائج البحث المباشر'?[]:e.missing||[],error:phase+' — '+detail+' — '+(mode==='audit'?'تعذر تأكيد النتيجة، لا تكرر الحفظ قبل المراجعة. ':sent?'تم إرسال الحفظ. تحقق من النتيجة يدوياً. ':'لم يُرسل حفظ هذه الدفعة. ')+e.message}}
+ }catch(e){return {sent,cap:sent?0:e.cap||0,missing:sent||phase!=='مطابقة نتائج البحث المباشر'?[]:e.missing||[],error:phase+' — '+detail+' — '+(mode==='audit'?'تعذر تأكيد النتيجة، لا تكرر الحفظ قبل المراجعة. ':sent?'تم إرسال الحفظ. تحقق من النتيجة يدوياً. ':'لم يُرسل حفظ هذه الدفعة. ')+e.message}}
 }
