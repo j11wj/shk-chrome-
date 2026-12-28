@@ -53,7 +53,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
     index.set(i,id+day);
     check(day===date,'يوجد تاريخ آخر في نتائج البحث')
     check(target(row),'ظهر باج خارج الدفعة');
-    if(seen.has(id)){check(seen.get(id)===i,'باج مكرر في نفس التاريخ');continue}
+    if(seen.has(id)){if(seen.get(id)!==i)throw Object.assign(Error('باج مكرر في نفس التاريخ '+id),{missing:[id]});continue}
     let live=()=>read().find(x=>x.i===i&&x.id===id&&x.day===date)?.b;
     let current=check(live(),'تغير الصف أثناء القراءة');
     if(mode==='verify')check(checked(current),'لم يستمر تحديد الموظف');
@@ -78,7 +78,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
    }
    sc.scrollTop+=Math.max(60,Math.floor(sc.clientHeight*.6));await sleep(300)
   }
-  throw Error('لم تكتمل مطابقة الجدول لهذا اليوم')
+  throw Object.assign(Error('لم تكتمل مطابقة الجدول لهذا اليوم'),{missing:mode==='read'?ids.filter(id=>!seen.has(id)):[]})
  }
  const selected=e=>!!e&&(e.checked||e.getAttribute('aria-pressed')==='true'||e.dataset.state==='checked'||e.getAttribute('aria-selected')==='true'||e.dataset.state==='on'||e.classList.contains('active'));
  const style=e=>{let c=getComputedStyle(e);return [c.backgroundColor,c.color,c.borderColor].join('|')};
@@ -93,7 +93,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  try{
  check(['audit','commit'].includes(mode),'وضع غير صالح');
  stage(mode==='audit'?'قراءة التقرير بعد الحفظ':'مطابقة نتائج البحث المباشر');scope();
- await wait(()=>read().some(target),'لم تظهر نتائج اليوم والباجات المطلوبة');
+ try{await wait(()=>read().some(target),'لم تظهر نتائج اليوم والباجات المطلوبة')}catch(e){if(!read().length)e.missing=ids;throw e}
  await sleep(500);
  if(mode==='audit'){await walk('audit');return {ok:'تطابقت الحالة'+(entry?' والوردية':'')+' في التقرير بعد إعادة فتحه'+(memo?'، راجع نص الملاحظة يدوياً':'')}}
  await walk('read');
@@ -132,5 +132,5 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  await wait(()=>success()||!button(saveRe),'لم يتأكد إرسال الدفعة',90);
  await wait(()=>!button(saveRe),'لم تغلق نافذة التعديل',90);
  return {ok:'أُرسل الحفظ، جارٍ التحقق من التقرير'}
- }catch(e){return {error:phase+' — '+detail+' — '+(mode==='audit'?'تعذر تأكيد النتيجة، لا تكرر الحفظ قبل المراجعة. ':sent?'تم إرسال الحفظ. تحقق من النتيجة يدوياً. ':'لم يُرسل حفظ هذه الدفعة. ')+e.message}}
+ }catch(e){return {missing:sent||phase!=='مطابقة نتائج البحث المباشر'?[]:e.missing||[],error:phase+' — '+detail+' — '+(mode==='audit'?'تعذر تأكيد النتيجة، لا تكرر الحفظ قبل المراجعة. ':sent?'تم إرسال الحفظ. تحقق من النتيجة يدوياً. ':'لم يُرسل حفظ هذه الدفعة. ')+e.message}}
 }

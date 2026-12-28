@@ -34,7 +34,7 @@ function initTracking(){
   box.dataset.mode=card.dataset.mode=mode;
   $('activityBadge').textContent={idle:'في الانتظار',live:percent+'% · جارٍ التنفيذ',paused:'متوقف',done:'مكتمل'}[mode];
   $('tBadge').textContent={idle:'في الانتظار',live:'قيد التنفيذ',paused:'متوقف',done:'مكتمل'}[mode];
-  $('tMode').textContent=mode==='idle'?'حالة التنفيذ':/قراءة النظام|المقارنة/.test(txt)?'فحص ومقارنة':'الحفظ والتحقق';
+  $('tMode').textContent=mode==='idle'?'حالة التنفيذ':/قراءة/.test(txt)?'قراءة النظام':'الحفظ والتحقق';
   $('trackStatus').textContent=txt;
   $('trackPercent').textContent=percent+'%';
   $('tDial').setAttribute('aria-valuenow',percent);

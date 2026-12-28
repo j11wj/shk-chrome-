@@ -117,7 +117,7 @@ window.addEventListener('beforeunload',e=>{if($('panels').childElementCount||$('
 globalThis.chrome?.runtime?.onMessage?.addListener((msg,sender)=>{if(sender.tab?.id===tabId&&msg.stage)note(msg.stage)});
 $('report').onclick=()=>{if($('from').value&&$('to').value>=$('from').value)window.open('https://accounts.shkreports.com/hr/attendance-daily/?startDate='+$('from').value+'&endDate='+$('to').value+'&fingerprintStatus=all&deptType=ppp&limit='+$('capacity').value+'&page=1','_blank','noopener')};
 $('stop').onclick=()=>{cancelled=true;if(tabId)chrome.tabs.remove(tabId).catch(()=>{});note('طلب إيقاف. راجع آخر دفعة.')};
-for(let action of ['run','test','export'])$(action).onclick=async()=>{
+for(let action of ['run','export'])$(action).onclick=async()=>{
 
  try{
  if(action==='export'){
@@ -128,27 +128,32 @@ for(let action of ['run','test','export'])$(action).onclick=async()=>{
  try{plan(collect(),$('from').value,$('to').value,Number($('capacity').value))}catch(e){note('صُدّر الملف وفيه سجلات غير مكتملة. '+e.message,true)}
  return
  }
- const records=collect();plan(completeRecords(records),$('from').value,$('to').value,Number($('capacity').value));
- if(action==='test'){refresh();await checkSystem(records);return}
+ const records=collect(),jobs=plan(completeRecords(records),$('from').value,$('to').value,Number($('capacity').value));
  ensure($('ready').checked,'أكد المراجعة أولاً');
- ensure(comparison&&comparison.key===signature(records),'أعد الفحص قبل الحفظ');
- const pending=differences(records);
- ensure(pending.length,'لا يوجد اختلاف مؤكد للحفظ');
- const filtered=plan(pending,$('from').value,$('to').value,Number($('capacity').value));
- if(await ask(filtered)){
-  ensure(comparison&&comparison.key===signature(collect()),'تغيّرت البيانات. أعد الفحص');
-  resetCheck();resetFilter();await execute(filtered)
+ if(await ask(jobs)){
+  ensure(signature(collect())===signature(records),'تغيّرت البيانات. راجعها قبل الحفظ');
+  resetFilter();await execute(jobs)
  }
  }catch(e){note(e.message,true)}
 };
-async function execute(jobs){
- let done=0;$('progress').max=jobs.length;$('progress').value=0;
+// Badges not found in the system, kept until the page closes so several saves end up in one file.
+const absent=new Map();
+function showAbsent(){$('absentExport').hidden=!absent.size;$('absentExport').textContent='تصدير الباجات غير الموجودة ('+absent.size+')'}
+function exportAbsent(){
+ const list=[...absent.values()].sort((x,y)=>x[2].localeCompare(y[2])||x[1].localeCompare(y[1],'ar')||x[0]-y[0]);
+ const rows=list.map((r,i)=>[i+1,/^[1-9]\d{0,14}$/.test(r[0])?Number(r[0]):r[0],...r.slice(1)]),days=[...new Set(list.map(r=>r[2]))];
+ saveBlob(writeXlsx([['ت','رقم الباج','القسم','تاريخ الدوام','الحالة','الدخول','الخروج','ملاحظات','السبب'],...rows],[6,12,38,14,12,10,10,32,44],'باجات غير موجودة'),'باجات-غير-موجودة-'+days[0]+(days.length>1?'-إلى-'+days.at(-1):'')+'.xlsx')
+}
+$('absentExport').onclick=exportAbsent;
+// Badges the report does not show are taken out before anything is sent, searched again in small groups, then skipped.
+async function execute(list){
+ const jobs=[...list],before=new Set(absent.keys());let done=0,saved=0;$('progress').max=jobs.length;$('progress').value=0;
  const controls=[...document.querySelectorAll('input,button,select')].filter(e=>!e.disabled&&!e.closest('#trackCard,#trackDialog'));
  controls.forEach(e=>e.disabled=true);$('stop').disabled=false;cancelled=false;
 
  let home;try{
  home=await chrome.tabs.getCurrent();
- for(let {date,dept,args,ids} of jobs){
+ for(const {date,dept,args,ids,again} of jobs){
  $('progressText').textContent='الدفعة '+(done+1)+' من '+jobs.length+' · '+dept;
  const url='https://accounts.shkreports.com/hr/attendance-daily/?'+new URLSearchParams({startDate:date,endDate:date,fingerprintStatus:'all',deptType:'ppp',limit:$('capacity').value,page:1});
  if(cancelled)break;
@@ -164,14 +169,31 @@ async function execute(jobs){
  if(cancelled)break;
  if(!loaded)throw Error('تحقق من تسجيل الدخول وفتح التقرير');
  let [out]=await chrome.scripting.executeScript({target:{tabId},func:operate,args:[ids,date,date,date,...args,mode]});
+ const missing=mode==='commit'&&!out?.result?.ok&&out?.result?.missing;
+ if(missing?.length){
+  await chrome.tabs.remove(tabId);tabId=null;
+  const rest=ids.filter(id=>!missing.includes(id)),extra=rest.length?[{date,dept,args,ids:rest,again}]:[];
+  const why=/مكرر/.test(out.result.error)?'مكرر في تقرير النظام':'غير موجود في تقرير النظام';
+  for(const id of missing)absent.set(date+'/'+id,[id,dept,date,...args,again?why:'لم يظهر في البحث الأول، وتوقف التنفيذ قبل إعادة البحث']);
+  if(again){note('لم يُحفظ لأنه غير موجود أو مكرر في تقرير '+date+' · '+dept+' · '+missing.join('، '),true)}
+  else{
+   note('لم يظهر '+missing.length+' باج في التقرير. سيُحفظ الباقي ثم يُعاد البحث عنها.');
+   for(let k=0;k<missing.length;k+=20)jobs.push({date,dept,args,ids:missing.slice(k,k+20),again:true})
+  }
+  jobs.splice(done+1,0,...extra);$('progress').max=jobs.length;$('progress').value=++done;
+  break
+ }
  if(!out?.result?.ok)throw Error(out?.result?.error||'لم يصل تأكيد من الصفحة');
- if(mode==='audit')$('progress').value=++done;
+ if(mode==='commit')for(const id of ids)absent.delete(date+'/'+id);
+ if(mode==='audit'){$('progress').value=++done;saved+=ids.length}
  note(out.result.ok);await chrome.tabs.remove(tabId);tabId=null;
  }
  }
- if(!cancelled)note('اكتمل التحقق من الدفعات المحددة');
+ if(!cancelled)note('اكتمل التحقق · تأكد حفظ '+saved+' سجل'+(absent.size?' · باجات غير موجودة '+absent.size:''),!!absent.size);
  }catch(e){if(home)await chrome.tabs.update(home.id,{active:true}).catch(()=>{});note((cancelled?'أُوقفت العملية بطلبك.':'توقف التنفيذ. '+e.message)+'\nراجع آخر دفعة والدفعات السابقة في التقرير قبل إعادة التنفيذ.')}
- finally{if(cancelled&&tabId)await chrome.tabs.remove(tabId).catch(()=>{});$('progressText').textContent=(done===jobs.length?'اكتمل التحقق':'توقف التنفيذ')+' · '+done+' من '+jobs.length;tabId=null;controls.forEach(e=>e.disabled=false);$('ready').checked=false;$('stop').disabled=true;refresh()}
+ finally{if(cancelled&&tabId)await chrome.tabs.remove(tabId).catch(()=>{});$('progressText').textContent=(done===jobs.length?'اكتمل التحقق':'توقف التنفيذ')+' · '+done+' من '+jobs.length+' · تأكد حفظ '+saved+' سجل'+(absent.size?' · باجات غير موجودة '+absent.size:'');tabId=null;controls.forEach(e=>e.disabled=false);$('ready').checked=false;$('stop').disabled=true;refresh();
+ showAbsent();
+ if([...absent.keys()].some(k=>!before.has(k)))try{exportAbsent();note('نُزّل ملف الباجات غير الموجودة. عددها '+absent.size)}catch(e){note('تعذر تنزيل ملف الباجات غير الموجودة. '+e.message,true)}}
 }
 
 function askRemoval(kind,label,count){

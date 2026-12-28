@@ -30,5 +30,5 @@ $('purge').onclick=async()=>{
  if(!files.length||$('files').disabled||!await askRemoval('كل المرفقات',files.length+' ملف · تبقى الأقسام اليدوية',count))return;
  targets.forEach(p=>p.remove());$('attachments').replaceChildren();$('files').value='';
  if(!panels().length){$('from').value='';$('to').value=''}
- resetCheck();resetFilter();syncCards();refresh();$('chooseUpload').focus()
+ resetFilter();syncCards();refresh();$('chooseUpload').focus()
 };

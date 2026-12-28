@@ -21,13 +21,17 @@ async function inspectAttendance(date,ids){
  let idle=0;
  for(let n=0;n<350;n++){
   scope();
-  if(list()?.closest('[data-testid="virtuoso-scroller"]')!==sc)throw Error('تحدّث الجدول خلال المقارنة');
+  if(list()?.closest('[data-testid="virtuoso-scroller"]')!==sc)throw Error('تحدّث الجدول خلال القراءة');
   for(const tr of list().querySelectorAll('tr[data-item-index]')){
    const cells=tr.querySelectorAll('td'),index=tr.dataset.itemIndex;
    const id=norm(cells[1]?.querySelector('span.font-mono')?.textContent).match(/^#\s*(\d+)$/)?.[1];
    if(!id||!wanted.has(id)||norm(cells[2]?.innerText)!==date)throw Error('نتيجة خارج الباجات أو التاريخ المطلوب');
    const row={id,state:norm(cells[4]?.innerText),shift:norm(cells[3]?.innerText)};
-   if(found.has(index)&&JSON.stringify(found.get(index))!==JSON.stringify(row))throw Error('تغيّرت النتائج أثناء القراءة');
+   const old=found.get(index);
+   if(old&&(old.id!==id||old.state!==row.state||old.shift!==row.shift))throw Error('تغيّرت النتائج أثناء القراءة');
+   // Name is the first line of the employee cell. The punch cell shows --:-- for a missing punch.
+   row.name=String(cells[1].innerText||'').split('\n').map(norm).find(x=>x&&!/^#?\s*\d+$/.test(x))?.replace(/\s*#\s*\d+.*$/,'')||'';
+   row.punch=norm(cells[5]?.innerText);
    found.set(index,row)
   }
   if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2){
@@ -42,39 +46,6 @@ async function inspectAttendance(date,ids){
  throw Error('لم تكتمل قراءة الجدول')
  }catch(e){return {error:e.message}}
 }
-function readHours(label){
- const times=[];
- const re=/(\d{1,2})(?::(\d{2}))?\s*(صباحاً|مساءً|صباحا|مساء|ص|م|am|pm)?/gi;
- for(const [,h,m,s] of label.matchAll(re)){
-  let hour=Number(h);
-  if(Number(m||0)>59||hour>23||(!s&&!m&&hour<=12))return null;
-  if(s){
-   if(hour<1||hour>12)return null;
-   hour=hour%12+(/^(م|pm)/i.test(s)?12:0)
-  }
-  times.push(String(hour).padStart(2,'0')+':'+(m||'00'))
- }
- return times.length===2&&times[0]!==times[1]?times:null
-}
-function compareOne(record,rows){
- const [,,id,want,start,end,,memo]=record;
- const hits=rows.filter(x=>x.id===id);
- const hold=message=>({kind:'hold',message});
- if(hits.length!==1)return hold(hits.length?'مكرر في النظام':'لم يظهر في التقرير');
- const {state,shift}=hits[0];
- const actual=({'إجازة':'إجازة','اجازة':'إجازة','مجاز':'إجازة','في إجازة':'إجازة','منقول':'منقول','نقل':'منقول','حاضر':'حاضر','غائب':'غائب'})[state];
- if(!actual||typeof actual!=='string')return hold('حالة غير مؤكدة · '+state);
- const differences=[];
- if(actual!==want)differences.push('الحالة الحالية '+actual);
- if(want==='حاضر'){
-  const t=readHours(shift);
-  if(!t&&actual===want)return hold('تعذرت قراءة الوردية · '+shift);
-  if(t&&(start!==t[0]||end!==t[1]))differences.push('الوردية الحالية '+t.join(' – '));
- }
- if(differences.length)return {kind:'diff',message:differences.join(' · ')+(memo?' · ستُحفظ الملاحظة':'')};
- // The report does not show notes, so a match is excluded and labelled that its note is not saved.
- return {kind:'same',message:'مطابق · مستبعد'+(memo?' · الملاحظة لن تُحفظ':'')}
-}
 function queries(records,limit){
  const days=new Map(),parts=[];
  for(const [date,,id] of records){
@@ -84,40 +55,7 @@ function queries(records,limit){
  for(const [date,ids] of days)for(let i=0;i<ids.length;i+=limit)parts.push({date,ids:ids.slice(i,i+limit)});
  return parts
 }
-let comparison=null;
 const signature=records=>JSON.stringify([$('from').value,$('to').value,records]);
-const differences=records=>records.filter((_,i)=>comparison.results[i].kind==='diff');
-function resetCheck(){
- comparison=null;$('ready').checked=false;
- $('checkSummary').textContent='افحص السجلات المحددة قبل الحفظ.';
- for(const row of document.querySelectorAll('tr[data-match]')){delete row.dataset.match;row.querySelector('.matchLabel')?.remove()}
-}
-function syncCheck(records){
- if(comparison&&(!records||signature(records)!==comparison.key)){resetCheck();if(['same','diff','hold'].includes($('filter').value))$('filter').value='';}
- const ok=comparison&&comparison.results.some(x=>x.kind==='diff');
- if(!ok){$('ready').disabled=true;$('run').disabled=true}
-}
-function paintCheck(records,results){
- comparison={key:signature(records),results};
- const labels={diff:'مختلف',same:'مطابق',hold:'معلّق'};
- let i=0;
- for(const p of panels())if(p.querySelector('input').checked){
-  for(const row of p.querySelectorAll('tbody tr')){
-   const {kind,message}=results[i++];row.dataset.match=kind;
-   const tag=document.createElement('small');tag.className='matchLabel';tag.textContent=kind==='same'?message:labels[kind]+' · '+rtlText(message);
-   row.cells[1].append(tag)
-  }
- }
- const count=k=>results.filter(x=>x.kind===k).length;
- $('checkSummary').replaceChildren();
- for(const [key,title] of [['same','مطابق'],['diff','للتعديل'],['hold','معلّق']]){
-  const btn=document.createElement('button');
-  btn.type='button';btn.dataset.kind=key;btn.textContent=title+' '+count(key);
-  btn.disabled=!count(key);btn.onclick=()=>viewRecords(key);
-  $('checkSummary').append(btn,document.createTextNode(' '))
- }
- if(!count('diff'))note(count('hold')?'لا توجد اختلافات مؤكدة. راجع المعلّق.':'جميع السجلات مطابقة. لا حاجة للحفظ.')
-}
 // Chrome may not draw a virtual table in a hidden tab, so an incomplete read is repeated with the tab in front.
 async function readReport(date,ids){
  const read=async()=>(await chrome.scripting.executeScript({target:{tabId},func:inspectAttendance,args:[date,ids]}))[0]?.result;
@@ -141,17 +79,38 @@ async function fetchReport(date,ids,limit,home){
    if(t.status==='complete'&&t.url?.startsWith('https://accounts.shkreports.com/hr/attendance-daily')){loaded=true;break}
   }
   if(cancelled)return null;
-  ensure(loaded,'تحقق من تسجيل الدخول إلى نظام الحضور');
+  if(!loaded)throw Object.assign(Error('تحقق من تسجيل الدخول إلى نظام الحضور'),{fatal:true});
   const result=await readReport(date,ids);
   ensure(result?.rows,result?.error||'تعذرت قراءة النظام');
   return result.rows
  }finally{await chrome.tabs.remove(tabId).catch(()=>{});tabId=null;await chrome.tabs.update(home.id,{active:true}).catch(()=>{})}
 }
-async function checkSystem(records){
- resetCheck();cancelled=false;
- const home=await chrome.tabs.getCurrent();
- const limit=Number($('capacity').value),bad=problems(records,$('from').value,$('to').value),batches=queries(records.filter((_,i)=>!bad[i]),limit);
- const results=new Map(),controls=[...document.querySelectorAll('button,input,select')].filter(e=>!e.disabled&&!e.closest('#trackCard,#trackDialog'));
+// A failed search is repeated in smaller groups. What still cannot be read is left out of the rows.
+async function readBatch(date,ids,limit,home){
+ try{return await fetchReport(date,ids,limit,home)}catch(e){
+  if(cancelled)return null;
+  if(e.fatal)throw e;
+  note('تعذرت قراءة '+ids.length+' باج · '+e.message+'. إعادة المحاولة بمجموعات أصغر.',true)
+ }
+ const rows=[];let last;
+ for(let k=0;k<ids.length&&!cancelled;k+=50){
+  const part=ids.slice(k,k+50);
+  try{rows.push(...await fetchReport(date,part,limit,home)||[])}catch(e){
+   if(cancelled)break;
+   if(e.fatal)throw e;
+   last=e;
+   note('تعذرت قراءة '+part.length+' باج مرة ثانية · '+e.message,true)
+  }
+ }
+ if(cancelled)return null;
+ if(last&&!rows.length)throw last;
+ return rows
+}
+// Read-only. Locks the page, reads every record's row and returns null when stopped by the user.
+async function readSystem(records){
+ cancelled=false;
+ const home=await chrome.tabs.getCurrent(),limit=Number($('capacity').value),batches=queries(records,limit),results=new Map();
+ const controls=[...document.querySelectorAll('button,input,select')].filter(e=>!e.disabled&&!e.closest('#trackCard,#trackDialog'));
  controls.forEach(e=>e.disabled=true);$('stop').disabled=false;
  $('progress').max=batches.length;$('progress').value=0;
  try{
@@ -159,7 +118,7 @@ async function checkSystem(records){
   if(cancelled)break;
   $('progressText').textContent='قراءة النظام · '+(i+1)+' من '+batches.length;
   note('فحص الدفعة '+(i+1)+' من '+batches.length+' · '+date+' · '+ids.length+' سجل');
-  let rows=await fetchReport(date,ids,limit,home);
+  let rows=await readBatch(date,ids,limit,home);
   if(!rows)break;
   // A large search can come back short although each badge exists, so the missing ones are searched again in small groups.
   const missing=()=>ids.filter(id=>!rows.some(x=>x.id===id)),first=missing();
@@ -176,15 +135,8 @@ async function checkSystem(records){
   for(const id of ids)results.set(date+'/'+id,rows);
   $('progress').value=i+1
  }
- if(cancelled)return;
- const checked=records.map((r,i)=>bad[i]?{kind:'hold',message:'ناقص في الملف · '+bad[i]}:compareOne(r,results.get(r[0]+'/'+r[2])));
- paintCheck(records,checked);
- const diff=differences(records);
- note($('checkSummary').textContent);
- if(diff.length)note('دفعات الحفظ بعد المقارنة '+plan(diff,$('from').value,$('to').value,limit).length);
- }catch(e){if(!cancelled)throw e}finally{
- controls.forEach(e=>e.disabled=false);$('stop').disabled=true;
- $('progressText').textContent=comparison?'اكتملت المقارنة دون حفظ':'لم تكتمل المقارنة · لم يتم الحفظ';
- refresh()
+ return cancelled?null:results
+ }catch(e){if(cancelled)return null;throw e}finally{
+ controls.forEach(e=>e.disabled=false);$('stop').disabled=true
  }
 }

@@ -17,7 +17,7 @@ function showHours(r,state,a,b){
 function updateCard(depts,n,issues){
  const all=panels().length;
  $('recordCount').textContent=all?'الجداول المحددة '+depts+' من '+all:'ارفع كشفاً أو أضف قسماً لبدء المراجعة';
- if(!globalThis.chrome?.runtime?.id){$('previewNote').hidden=false;$('test').disabled=true;$('run').disabled=true}
+ if(!globalThis.chrome?.runtime?.id){$('previewNote').hidden=false;$('noPunchFind').disabled=true;$('run').disabled=true}
 }
 let selectedView=false;
 function viewRecords(value,selected=true){

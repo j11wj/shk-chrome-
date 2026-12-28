@@ -128,8 +128,6 @@ main .layout>aside.execution{display:grid;position:static;max-height:none;overfl
 .execution .pad label.bar{margin:0 0 8px}
 .execution #stats{font-size:14px}
 .execution #health{margin:3px 0 8px;font-size:13px}
-.execution #test+small{margin-top:6px}
-.execution #checkSummary{margin:7px 0 0;padding:7px 10px;font-size:13px}
 .execution .consent{margin:12px 0 18px;line-height:1.8}
 .execution #stop:not(:disabled){margin-top:9px}
 .execution .tracking{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(150px,1fr) minmax(130px,2fr);align-items:center;gap:10px 20px}

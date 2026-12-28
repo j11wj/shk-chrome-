@@ -1,0 +1,14 @@
+body main .execution #noPunch{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px 18px;flex-wrap:wrap;--tone:#a65b0f;--tint:#fff1db}
+#noPunch>div:first-child{flex:1 1 300px}
+#noPunch h2::before{mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.85' stroke-linecap='round'%3E%3Cpath d='M6 18c1-2 1-4 1-6a5 5 0 0 1 10 0c0 3 0 5-1 8M12 12c0 4 0 6-2 9M4 14v-2a8 8 0 0 1 14-5M3 3l18 18'/%3E%3C/svg%3E") center/20px no-repeat!important}
+#noPunch #noPunchInfo{margin:0;font-weight:600;overflow-wrap:anywhere}
+#noPunch .bar{margin:0;gap:8px}
+#noPunch [hidden]{display:none}
+#noPunchDialog{width:min(1100px,95vw);max-height:90vh;padding:18px;border:0;border-radius:18px}
+#noPunchDialog .bar{display:flex;justify-content:space-between;margin-bottom:12px}
+.noPunchScroll{overflow:auto;max-height:72vh}
+.noPunchScroll table{width:100%;border-collapse:collapse}
+.noPunchScroll :is(th,td){padding:7px 10px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
+.noPunchScroll th{position:sticky;top:0;background:#f2f6f9}
+#absentExport{margin-top:8px;color:#8a4708;background:#fff1db;border-color:#efd3a4}
+#absentExport[hidden]{display:none!important}

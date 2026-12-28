@@ -48,7 +48,7 @@ function fromTable(table,{strict=true,shift=0}={}){
   const cell=k=>line[h.indexOf(k)]??'';
   const id=cleanBadge(cell('الباج')),dept=cellText(cell('القسم')),named=stateOf(cell('الحالة'))||'للمراجعة';
   const date=cleanDate(cell('تاريخ الدوام'),shift),a=cleanTime(cell('الدخول')),b=cleanTime(cell('الخروج'));
-  // Blank values are allowed so drafts can be completed; problems() keeps them out of comparison and saving.
+  // Blank values are allowed so drafts can be completed; problems() keeps them out of saving.
   ensure(date!==null,'التاريخ غير واضح للباج '+id+'. استخدم YYYY-MM-DD');
   // One unreadable cell sends its own record to review and never rejects the file. The original text stays visible.
   const unread=[states.includes(named)?'':'الحالة في الملف: '+named,a===null?'الدخول في الملف: '+cellText(cell('الدخول')):'',b===null?'الخروج في الملف: '+cellText(cell('الخروج')):''].filter(Boolean).join(' · ');

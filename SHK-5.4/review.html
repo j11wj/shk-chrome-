@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHK · إدارة الحضور</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="confirm.css"><link rel="stylesheet" href="records.css"><link rel="stylesheet" href="tracking.css"><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="batch.css"></head>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHK · إدارة الحضور</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="confirm.css"><link rel="stylesheet" href="records.css"><link rel="stylesheet" href="tracking.css"><link rel="stylesheet" href="dashboard.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="batch.css"><link rel="stylesheet" href="nopunch.css"></head>
 <body dir="rtl"><header><nav><div class="heading"><h1>الحضور والانصراف</h1><p>استورد كشوف الأقسام، ثم راجع السجلات قبل الحفظ.</p></div><div class="bar actions"><button id=export>تصدير المحدد</button><button class=primary id=add>قسم جديد</button></div><button id=report>تقرير النظام</button></nav></header>
 <main>
 <div class=layout><section>
@@ -9,23 +9,24 @@
 <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#def5ef"/><path d="M13 14h22v20H13zm0 6h22m-22 7h22m-8-7v14" stroke="#007565" stroke-width="2" stroke-linejoin="round"/></svg>
 <span><b>سجلات الأقسام</b><small id=recordCount>عرض الجداول وتحريرها</small></span>
 <span id=cards aria-label="ملخص السجلات المحددة"></span></div>
-<small id=previewNote hidden>معاينة محلية · افتح الإضافة من شريط المتصفح لإجراء المقارنة والحفظ.</small>
+<small id=previewNote hidden>معاينة محلية · افتح الإضافة من شريط المتصفح لإجراء القراءة والحفظ.</small>
 </section><aside dir=rtl class="execution">
 <section class="box pad"><h2>إعدادات التنفيذ</h2>
 <div class=dates><label>من تاريخ<input type=date id=from></label><label>إلى تاريخ<input type=date id=to></label></div>
 <label class=bar>حجم الدفعة<select id=capacity><option>50</option><option>100</option><option selected>200</option></select></label>
 <small>يُستخدم يوم كل قسم مرة واحدة ضمن النطاق.</small>
-</section><section class="box pad"><h2>فحص السجلات</h2><b id=stats></b><p id=health></p>
-<button id=test>مقارنة مع النظام</button><small>قراءة فقط · مطابقة الحالة والوردية حسب الباج والتاريخ</small><p id="checkSummary" role="status">افحص السجلات المحددة قبل الحفظ.</p>
-</section><section class="box pad"><h2>تأكيد الحفظ</h2><label class=consent><input id=ready type=checkbox>راجعت الاختلافات وأوافق على حفظ السجلات المختلفة فقط.</label>
-<button class=primary id=run disabled>حفظ الاختلافات فقط</button><button id=stop disabled>إيقاف العملية</button>
+</section><section class="box pad"><h2>ملخص السجلات</h2><b id=stats></b><p id=health></p>
+<small>يُكتب كل سجل مكتمل في الأقسام المحددة، حتى المطابق للنظام. السجل الناقص لا يُكتب.</small>
+</section><section class="box pad"><h2>تأكيد الحفظ</h2><label class=consent><input id=ready type=checkbox>راجعت السجلات وأوافق على كتابتها كلها في النظام بدل الموجود.</label>
+<button class=primary id=run disabled>حفظ كل السجلات</button><button type="button" id="absentExport" hidden></button><button id=stop disabled>إيقاف العملية</button>
 </section>
+<section class="box pad" id="noPunch"><div><h2>حضور بلا بصمة</h2><small>الحاضرون في الأقسام المحددة الذين لا يظهر لهم دخول ولا خروج في تقرير النظام. قراءة فقط.</small></div><p id="noPunchInfo" role="status"></p><div class="bar"><button type="button" id="noPunchFind">استخراج القائمة</button><button type="button" id="noPunchView" hidden>عرض القائمة</button><button type="button" id="noPunchExport" class="primary" hidden>تصدير Excel</button></div></section>
 <button type="button" id="trackCard" aria-haspopup="dialog" aria-controls="trackDialog" class="box pad tracking"><b>متابعة التنفيذ</b><small id=progressText>بانتظار البيانات</small><span id="activityBadge"></span><span class="moreLog">سجل العمليات</span></button>
 </aside></div></main>
-<dialog id=recordsDialog dir=rtl aria-labelledby=recordHeading><div class="bar tools"><h2 id=recordHeading>سجلات الأقسام</h2><div class="bar sub"><button id=all>تحديد الكل</button><button id=none>إلغاء التحديد</button><button id=fold>طي الكل</button><button hidden id=clearView>عرض الكل</button><small id=shown aria-live=polite></small></div><input id=find type=search aria-label="بحث" placeholder="ابحث بالقسم أو الباج أو الملاحظة"><select id=filter aria-label="تصفية الحالة"><option value="">كل الحالات</option><option>حاضر</option><option>غائب</option><option>إجازة</option><option>منقول</option><option value="diff">مختلف عن النظام</option><option value="same">مطابق ومستبعد</option><option value="hold">معلّق</option><option value="issues">تحتاج مراجعة</option></select><button id=exitRecords aria-label="إغلاق النافذة"></button></div>
+<dialog id=recordsDialog dir=rtl aria-labelledby=recordHeading><div class="bar tools"><h2 id=recordHeading>سجلات الأقسام</h2><div class="bar sub"><button id=all>تحديد الكل</button><button id=none>إلغاء التحديد</button><button id=fold>طي الكل</button><button hidden id=clearView>عرض الكل</button><small id=shown aria-live=polite></small></div><input id=find type=search aria-label="بحث" placeholder="ابحث بالقسم أو الباج أو الملاحظة"><select id=filter aria-label="تصفية الحالة"><option value="">كل الحالات</option><option>حاضر</option><option>غائب</option><option>إجازة</option><option>منقول</option><option value="issues">تحتاج مراجعة</option></select><button id=exitRecords aria-label="إغلاق النافذة"></button></div>
 
 <div id=panels></div><div id=empty></div>
-<footer><small>البحث والتصفية يغيّران العرض فقط. يُحفظ المختلف فقط في الأقسام المحددة حتى إذا كان مخفياً بالتصفية. صدّر البيانات قبل إغلاق التبويب.</small><button id=doneRecords class=primary>تمت المراجعة</button></footer>
+<footer><small>البحث والتصفية يغيّران العرض فقط. يُحفظ كل سجل مكتمل في الأقسام المحددة حتى إذا كان مخفياً بالتصفية. صدّر البيانات قبل إغلاق التبويب.</small><button id=doneRecords class=primary>تمت المراجعة</button></footer>
 </dialog><dialog id="confirmBox" dir="rtl" aria-labelledby="saveHeading" aria-describedby="saveWarn">
 <header class="ch"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#d9f5ef"/><path d="M16 13h-3v21h18V13h-3m-10 0v-2h8v4h-8zm-1 11 4 4 7-8" stroke="#007565" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><div><h2 id="saveHeading">مراجعة الدفعات قبل الحفظ</h2><small id="scopeLabel"></small></div><button id="exitBox" aria-label="إغلاق النافذة" type="button"></button></header>
 <div class="cb">
@@ -38,6 +39,7 @@
 <footer><small id="saveWarn">سيُحدّث الحفظ سجلات النظام. إيقاف العملية لا يُلغي الدفعات المرسلة.</small><form method="dialog"><button value="cancel" autofocus>العودة للمراجعة</button><button class="primary" value="ok" id="commitButton">تأكيد الحفظ</button></form></footer>
 </dialog>
 
+<dialog id="noPunchDialog" dir="rtl" aria-labelledby="noPunchTitle"><div class="bar"><h2 id="noPunchTitle">حضور بلا بصمة</h2><button type="button" id="noPunchClose">إغلاق</button></div><div class="noPunchScroll"><table><thead></thead><tbody></tbody></table></div></dialog>
 <dialog id="trackDialog" dir="rtl" aria-labelledby="trackTitle">
 <div class="tHead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg><h2 id="trackTitle">متابعة التنفيذ</h2><span id="tBadge"></span><button id="trackClose" autofocus aria-label="إغلاق المتابعة"></button></div>
 <div class="tContent">
@@ -59,4 +61,4 @@
 <div id="removeDetail"><bdi id="removeName"></bdi><small id="removeCount"></small></div>
 <p id="removeNote">ستفقد التعديلات المحلية على العناصر التي تزيلها. ستبقى بيانات النظام والملف الأصلي دون تغيير.</p>
 <div class="removeActions"><button id="keepItem" autofocus>إلغاء</button><button id="removeItem">تأكيد الإزالة</button></div></dialog>
-<script src="driver.js"></script><script src="tracking.js"></script><script src="review.js"></script><script src="compare.js"></script><script src="records.js"></script><script src="ui.js"></script><script src="xlsx.js"></script><script src="uploads.js"></script><script src="import.js"></script><script src="confirm.js"></script><script src="dashboard.js"></script><script src="batch.js"></script></body></html>
+<script src="driver.js"></script><script src="tracking.js"></script><script src="review.js"></script><script src="report.js"></script><script src="records.js"></script><script src="nopunch.js"></script><script src="ui.js"></script><script src="xlsx.js"></script><script src="uploads.js"></script><script src="import.js"></script><script src="confirm.js"></script><script src="dashboard.js"></script><script src="batch.js"></script></body></html>

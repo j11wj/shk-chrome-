@@ -52,7 +52,7 @@ async function removeUpload(card){
  for(const p of items)p.remove();
  card.remove();syncCards();scanStatus('');
  if(items.length){
-  resetCheck();resetFilter();
+  resetFilter();
   if(!panels().length){
    $('from').value='';$('to').value='';$('progress').value=0;
    $('progressText').textContent='بانتظار البيانات';$('tEvents').replaceChildren();refreshEvents()
