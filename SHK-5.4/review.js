@@ -147,7 +147,7 @@ function exportAbsent(){
 $('absentExport').onclick=exportAbsent;
 // Badges the report does not show are taken out before anything is sent, searched again in small groups, then skipped.
 async function execute(list){
- const jobs=[...list],before=new Set(absent.keys());let done=0,saved=0;$('progress').max=jobs.length;$('progress').value=0;
+ const jobs=[...list],before=new Set(absent.keys());let done=0,saved=0,cap=20;$('progress').max=jobs.length;$('progress').value=0;
  const controls=[...document.querySelectorAll('input,button,select')].filter(e=>!e.disabled&&!e.closest('#trackCard,#trackDialog'));
  controls.forEach(e=>e.disabled=true);$('stop').disabled=false;cancelled=false;
 
@@ -178,9 +178,19 @@ async function execute(list){
   if(again){note('لم يُحفظ لأنه غير موجود أو مكرر في تقرير '+date+' · '+dept+' · '+missing.join('، '),true)}
   else{
    note('لم يظهر '+missing.length+' باج في التقرير. سيُحفظ الباقي ثم يُعاد البحث عنها.');
-   for(let k=0;k<missing.length;k+=20)jobs.push({date,dept,args,ids:missing.slice(k,k+20),again:true})
+   for(let k=0;k<missing.length;k+=cap)jobs.push({date,dept,args,ids:missing.slice(k,k+cap),again:true})
   }
   jobs.splice(done+1,0,...extra);$('progress').max=jobs.length;$('progress').value=++done;
+  break
+ }
+ // The site may allow fewer selected rows than the chosen size. Nothing was sent, so split this and all later batches.
+ const most=mode==='commit'&&!out?.result?.ok&&out?.result?.cap;
+ if(most>0&&most<ids.length){
+  await chrome.tabs.remove(tabId);tabId=null;cap=Math.min(cap,most);
+  const left=[jobs[done],...jobs.splice(done+1)];
+  for(const j of left)for(let k=0;k<j.ids.length;k+=most)jobs.push({...j,ids:j.ids.slice(k,k+most)});
+  note('الموقع يسمح بتحديد '+most+' كحد أقصى. قُسّمت الدفعات الباقية تلقائياً.');
+  $('progress').max=jobs.length;$('progress').value=++done;
   break
  }
  if(!out?.result?.ok)throw Error(out?.result?.error||'لم يصل تأكيد من الصفحة');

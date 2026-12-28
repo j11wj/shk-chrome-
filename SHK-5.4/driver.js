@@ -102,7 +102,7 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  const header=table&&one(all('thead th:first-child button[title^="تحديد الكل"]',table));
  check(header&&!header.disabled&&!checked(header),'تعذر التحقق من زر تحديد الكل');
  const cap=norm(header.title||'').match(/حد أقصى\s*(\d+)/);
- check(!cap||ids.length<=Number(cap[1]),'الموقع يعرض حداً أقل للتحديد. اختر سعة أصغر بعد مراجعة الدفعات السابقة');
+ if(cap&&ids.length>Number(cap[1]))throw Object.assign(Error('الموقع يحدد '+cap[1]+' كحد أقصى للتحديد'),{cap:Number(cap[1])});
  scope();header.click();await sleep(450);
  stage('إعادة فحص جميع التحديدات');await walk('verify');
  const valid=()=>{let rows=read();return rows.some(target)&&rows.every(r=>r.day===date?target(r)&&checked(r.b):!checked(r.b))};
@@ -132,5 +132,5 @@ async function operate(ids,date,start,end,status,entry,exit,memo,mode){
  await wait(()=>success()||!button(saveRe),'لم يتأكد إرسال الدفعة',90);
  await wait(()=>!button(saveRe),'لم تغلق نافذة التعديل',90);
  return {ok:'أُرسل الحفظ، جارٍ التحقق من التقرير'}
- }catch(e){return {missing:sent||phase!=='مطابقة نتائج البحث المباشر'?[]:e.missing||[],error:phase+' — '+detail+' — '+(mode==='audit'?'تعذر تأكيد النتيجة، لا تكرر الحفظ قبل المراجعة. ':sent?'تم إرسال الحفظ. تحقق من النتيجة يدوياً. ':'لم يُرسل حفظ هذه الدفعة. ')+e.message}}
+ }catch(e){return {cap:sent?0:e.cap||0,missing:sent||phase!=='مطابقة نتائج البحث المباشر'?[]:e.missing||[],error:phase+' — '+detail+' — '+(mode==='audit'?'تعذر تأكيد النتيجة، لا تكرر الحفظ قبل المراجعة. ':sent?'تم إرسال الحفظ. تحقق من النتيجة يدوياً. ':'لم يُرسل حفظ هذه الدفعة. ')+e.message}}
 }
